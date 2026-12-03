@@ -10,6 +10,7 @@ import Section from '../../components/Section.astro';
 import type { IconName } from '../../components/Icon.astro';
 import SpotlightCard from '../../components/SpotlightCard.astro';
 import { localizedPath, normalizeLocale, ui } from '../../i18n';
+import { featureEnabled } from '../../brasa.config';
 
 export function getStaticPaths() {
   return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
@@ -118,9 +119,11 @@ const valueIcons: IconName[] = ['bolt', 'sparkles', 'github'];
         </h2>
         <p class="mt-5 text-pretty text-body-lg text-ink-2">{a.cta.lede}</p>
         <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
-          <Button href={localizedPath('/docs', lang)} size="lg" icon="arrow-right">
-            {a.cta.primary}
-          </Button>
+          {featureEnabled('/docs') && (
+            <Button href={localizedPath('/docs', lang)} size="lg" icon="arrow-right">
+              {a.cta.primary}
+            </Button>
+          )}
           <Button href={localizedPath('/styleguide', lang)} variant="secondary" size="lg">
             {a.cta.secondary}
           </Button>

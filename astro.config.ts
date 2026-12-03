@@ -1,14 +1,28 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
 import expressiveCode from 'astro-expressive-code';
 import tailwindcss from '@tailwindcss/vite';
+import { satteri } from '@astrojs/markdown-satteri';
 
 import { brasa } from './src/brasa.config';
 import { brasaEcThemes } from './src/lib/ec-themes';
+import { baseLinksPlugin } from './src/lib/base-links.mjs';
+import { resolveSite } from './src/lib/site-url.mjs';
 
-const SITE_URL = process.env.SITE_URL ?? 'https://hadagalberto.github.io/brasa';
 const BASE_PATH = brasa.basePath;
+const { site: SITE_URL, warnings } = resolveSite(process.env);
+
+// `astro dev` serves on localhost anyway; everywhere else a wrong origin ends
+// up in canonical/hreflang/feed/OG URLs, so say it loudly.
+if (!process.argv.slice(2).includes('dev')) {
+  for (const warning of warnings) {
+    console.warn(`
+[33m[brasa] WARNING: ${warning}[39m
+`);
+  }
+}
 
 const ecThemes = brasaEcThemes(brasa.colors.accentHue);
 
@@ -36,8 +50,22 @@ export default defineConfig({
       },
     }),
     mdx(),
+    // sitemap-index.xml + sitemap-0.xml with hreflang alternates (P2-10).
+    // The 404 page is not content; robots.txt (src/pages) points here.
+    sitemap({
+      i18n: {
+        defaultLocale: brasa.locales.default,
+        locales: Object.fromEntries(
+          brasa.locales.available.map((entry) => [entry.code, entry.lang]),
+        ),
+      },
+      filter: (page) => !/\/404\/?$/.test(new URL(page).pathname),
+    }),
   ],
   markdown: {
+    // Root-relative links in .md/.mdx content get the deploy base path, so
+    // `[Install](/docs/installation)` works under `/brasa` too.
+    processor: satteri({ hastPlugins: [baseLinksPlugin(BASE_PATH)] }),
     // Expressive Code handles all code highlighting.
     syntaxHighlight: false,
   },

@@ -25,21 +25,21 @@ const lang = normalizeLocale(Astro.currentLocale);
   class="not-prose"
 >
   <ol class="flex flex-wrap items-center gap-1.5 font-mono text-xs text-ink-3">
+    {/* The separator lives inside the <li>: an <ol> may only contain <li>
+         elements (P3-12.1). */}
     {items.map((item, index) => (
-      <>
+      <li class="inline-flex items-center gap-1.5">
         {index > 0 && <Icon name="chevron-right" size={12} class="opacity-50" />}
-        <li>
-          {item.href ? (
-            <a href={item.href} class="transition-colors duration-(--dur-1) hover:text-ink-2">
-              {item.label}
-            </a>
-          ) : (
-            <span aria-current="page" class="text-ink-2">
-              {item.label}
-            </span>
-          )}
-        </li>
-      </>
+        {item.href ? (
+          <a href={item.href} class="transition-colors duration-(--dur-1) hover:text-ink-2">
+            {item.label}
+          </a>
+        ) : (
+          <span aria-current="page" class="text-ink-2">
+            {item.label}
+          </span>
+        )}
+      </li>
     ))}
   </ol>
 </nav>

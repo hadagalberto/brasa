@@ -17,7 +17,7 @@ import Section from '../../components/Section.astro';
 import SpotlightCard from '../../components/SpotlightCard.astro';
 import Steps from '../../components/Steps.astro';
 import Testimonial from '../../components/Testimonial.astro';
-import { normalizeLocale, ui } from '../../i18n';
+import { localizedPath, normalizeLocale, ui } from '../../i18n';
 import type { IconName } from '../../components/Icon.astro';
 import type { CodeTab } from '../../components/CodeTabs.astro';
 
@@ -91,7 +91,7 @@ const codeTabs: CodeTab[] = [
 
 const installCommand = 'npm create astro@latest -- --template hadagalberto/brasa';
 const githubUrl = 'https://github.com/hadagalberto/brasa';
-const styleguideHref = lang === 'pt-br' ? '/pt-br/styleguide' : '/styleguide';
+const styleguideHref = localizedPath('/styleguide', lang);
 const names = [
   'Marina Cole',
   'Ravi Nair',

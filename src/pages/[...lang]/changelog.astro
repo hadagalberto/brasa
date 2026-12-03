@@ -7,7 +7,7 @@ import Icon from '../../components/Icon.astro';
 import { getReleases } from '../../lib/changelog';
 import { formatDate } from '../../lib/posts';
 import { localizedPath, normalizeLocale, ui } from '../../i18n';
-import { brasa } from '../../brasa.config';
+import { brasa, featureEnabled } from '../../brasa.config';
 import { withBase } from '../../lib/with-base';
 
 export function getStaticPaths() {
@@ -37,15 +37,17 @@ const releases = await getReleases(lang);
           {c.title.before} <em class="text-gradient-ember italic">{c.title.em}</em> {c.title.after}
         </h1>
         <p class="mt-6 max-w-[62ch] text-pretty text-body-lg text-ink-2">{c.lede}</p>
-        <div class="mt-8">
-          <a
-            href={withBase('rss.xml')}
-            class="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-4 py-2 font-mono text-xs text-ink-2 transition-colors duration-(--dur-1) hover:border-accent/40 hover:text-accent"
-          >
-            <Icon name="rss" size={14} />
-            {c.feed}
-          </a>
-        </div>
+        {featureEnabled('/rss.xml') && (
+          <div class="mt-8">
+            <a
+              href={withBase('rss.xml')}
+              class="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-4 py-2 font-mono text-xs text-ink-2 transition-colors duration-(--dur-1) hover:border-accent/40 hover:text-accent"
+            >
+              <Icon name="rss" size={14} />
+              {c.feed}
+            </a>
+          </div>
+        )}
       </Container>
     </section>
   </div>

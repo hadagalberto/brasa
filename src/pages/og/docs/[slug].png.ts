@@ -1,27 +1,25 @@
 /**
  * Per-page Open Graph images for the docs manual, prerendered at build time.
- * Localized files use a `-pt-br` suffix so both manuals get their own card.
+ * File names come from docOgFile() — the same function the pages use for
+ * their og:image — so a page can never advertise a card that is not built.
  */
 import type { APIRoute } from 'astro';
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 
-import { docSlug } from '../../../lib/docs';
+import { docOgFile } from '../../../lib/docs';
 import { renderDocsOg } from '../../../lib/og';
 import { ui } from '../../../i18n';
 import { brasa } from '../../../brasa.config';
 
-const assetSlug = (doc: CollectionEntry<'docs'>): string =>
-  `${docSlug(doc)}${doc.data.lang === 'pt-br' ? '-pt-br' : ''}`;
-
 export async function getStaticPaths() {
   if (!brasa.features.docs) return [];
   const docs = await getCollection('docs');
-  return docs.map((doc) => ({ params: { slug: assetSlug(doc) } }));
+  return docs.map((doc) => ({ params: { slug: docOgFile(doc) } }));
 }
 
 export const GET: APIRoute = async ({ params }) => {
   const docs = await getCollection('docs');
-  const doc = docs.find((entry) => assetSlug(entry) === params.slug);
+  const doc = docs.find((entry) => docOgFile(entry) === params.slug);
   if (!doc) return new Response('Doc not found', { status: 404 });
 
   const png = await renderDocsOg({
