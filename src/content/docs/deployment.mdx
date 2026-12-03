@@ -22,12 +22,12 @@ npm run build
 
 1. `node scripts/verify-mdx.mjs` — validates every MDX frontmatter block.
 2. `astro build` — renders routes, feeds and OG images, and runs Astro's content schemas.
-3. `pagefind --site dist` — writes the search index to `dist/pagefind/`.
+3. `node scripts/prepare-pagefind.mjs` — marks code blocks as unsearchable, then runs Pagefind, which writes the search index to `dist/pagefind/`. It is skipped when `features.search` is off.
 
 <Callout variant="danger" title="Do not skip the Pagefind step">
   Running `astro build` directly produces a site where the search dialog opens but reports an
-  unavailable index. Always use `npm run build`, or add the Pagefind command to your host's build
-  step explicitly.
+  unavailable index. Always use `npm run build`, or run `node scripts/prepare-pagefind.mjs` after
+  `astro build` in your host's build step.
 </Callout>
 
 The result:
@@ -83,31 +83,50 @@ The result:
   ]}
 >
   <Fragment slot="gh">
-    ```bash SITE_URL=https://username.github.io/repo-name PAGES_BASE_PATH=/repo-name ``` The
-    included workflow publishes `dist/` with the official Pages action. It only runs on `main`; the
-    CI workflow handles pull requests. If your repository is at the root of a user site, use `/` as
-    the base path and omit the repo segment from `SITE_URL`.
+
+```bash
+SITE_URL=https://username.github.io/repo-name
+PAGES_BASE_PATH=/repo-name
+```
+
+You do not type these: the included `deploy.yml` reads both values from `actions/configure-pages`, which knows the real repository name and any custom domain. Forks, renamed repositories, user sites (base `/`) and custom domains deploy without edits. The workflow only runs on `main`; the CI workflow handles pull requests.
+
   </Fragment>
   <Fragment slot="vercel">
-    ```bash SITE_URL=https://your-domain.example PAGES_BASE_PATH=/ ``` Framework preset: Astro.
-    Build command: `npm run build`. Output directory: `dist`. Vercel's default Node version is
-    configurable — pin Node 22 to match CI.
+
+```bash
+SITE_URL=https://your-domain.example
+PAGES_BASE_PATH=/
+```
+
+Both are optional on Vercel: without `SITE_URL` the build uses Vercel's `VERCEL_PROJECT_PRODUCTION_URL` (your production domain). Framework preset: Astro. Build command: `npm run build`. Output directory: `dist`. Pin Node 22 or newer to match `engines`.
+
   </Fragment>
   <Fragment slot="netlify">
-    ```bash SITE_URL=https://your-site.netlify.app PAGES_BASE_PATH=/ ``` Build command: `npm run
-    build`. Publish directory: `dist`. Add `NODE_VERSION=22` in the site environment. Netlify's
-    asset post-processing can rewrite generated PNGs; leave it disabled for byte-stable OG cards.
+
+```bash
+SITE_URL=https://your-site.netlify.app
+PAGES_BASE_PATH=/
+```
+
+Optional on Netlify: without `SITE_URL` the build uses Netlify's `URL` (the site's main address). Build command: `npm run build`. Publish directory: `dist`. Add `NODE_VERSION=22` in the site environment. Netlify's asset post-processing can rewrite generated PNGs; leave it disabled for byte-stable OG cards.
+
   </Fragment>
   <Fragment slot="cf">
-    ```bash SITE_URL=https://your-site.pages.dev PAGES_BASE_PATH=/ ``` Build command: `npm run
-    build`. Build output directory: `dist`. Set the Node compatibility flag to `nodejs_22` (or
-    newer) in `wrangler.toml` or the dashboard.
+
+```bash
+SITE_URL=https://your-site.pages.dev
+PAGES_BASE_PATH=/
+```
+
+Set `SITE_URL` for production. Without it the build falls back to `CF_PAGES_URL`, which is the URL of each individual deployment, not your production domain. Build command: `npm run build`. Build output directory: `dist`. Set the Node version to 22 or newer (`NODE_VERSION=22`).
+
   </Fragment>
 </Tabs>
 
 ## Base paths and links
 
-Every internal URL goes through `import.meta.env.BASE_URL`: nav links, footer links, feed alternates, OG image paths, the favicon and the Pagefind module URL. That is why the same source builds at `/` and at `/brasa/` without a link audit.
+Every internal URL goes through `import.meta.env.BASE_URL`: nav links, footer links, feed alternates, OG image paths, the favicon and the Pagefind module URL. Links you write in Markdown and MDX content, such as `[Install](/docs/installation)`, get the base path too, through a small Markdown plugin in `astro.config.ts`. That is why the same source builds at `/` and at `/brasa/`.
 
 <Callout variant="warning" title="A wrong base path fails quietly">
   The HTML still renders, but CSS, fonts, images and the search index 404. After a base-path change,

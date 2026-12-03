@@ -23,12 +23,12 @@ npm run build
 
 1. `node scripts/verify-mdx.mjs` — valida todo bloco de frontmatter MDX.
 2. `astro build` — renderiza rotas, feeds e imagens OG, e executa os schemas de conteúdo do Astro.
-3. `pagefind --site dist` — grava o índice de busca em `dist/pagefind/`.
+3. `node scripts/prepare-pagefind.mjs` — marca os blocos de código como não pesquisáveis e então executa o Pagefind, que grava o índice de busca em `dist/pagefind/`. É pulado quando `features.search` está desligado.
 
 <Callout variant="danger" title="Não pule a etapa do Pagefind">
   Executar `astro build` diretamente produz um site em que o diálogo de busca abre mas reporta um
-  índice indisponível. Sempre use `npm run build`, ou adicione o comando do Pagefind explicitamente
-  à etapa de build do seu host.
+  índice indisponível. Sempre use `npm run build`, ou execute `node scripts/prepare-pagefind.mjs`
+  depois de `astro build` na etapa de build do seu host.
 </Callout>
 
 O resultado:
@@ -84,32 +84,50 @@ O resultado:
   ]}
 >
   <Fragment slot="gh">
-    ```bash SITE_URL=https://username.github.io/repo-name PAGES_BASE_PATH=/repo-name ``` O
-    workflow incluído publica `dist/` com a action oficial do Pages. Ele só roda em `main`; o
-    workflow de CI cuida dos pull requests. Se seu repositório estiver na raiz de um site de
-    usuário, use `/` como caminho base e omita o segmento do repo em `SITE_URL`.
+
+```bash
+SITE_URL=https://username.github.io/repo-name
+PAGES_BASE_PATH=/repo-name
+```
+
+Você não digita esses valores: o `deploy.yml` incluído lê os dois de `actions/configure-pages`, que conhece o nome real do repositório e qualquer domínio próprio. Forks, repositórios renomeados, sites de usuário (base `/`) e domínios próprios publicam sem edições. O workflow só roda em `main`; o workflow de CI cuida dos pull requests.
+
   </Fragment>
   <Fragment slot="vercel">
-    ```bash SITE_URL=https://your-domain.example PAGES_BASE_PATH=/ ``` Preset de framework: Astro.
-    Comando de build: `npm run build`. Diretório de saída: `dist`. A versão padrão do Node na Vercel
-    é configurável — fixe o Node 22 para corresponder ao CI.
+
+```bash
+SITE_URL=https://your-domain.example
+PAGES_BASE_PATH=/
+```
+
+Ambos são opcionais na Vercel: sem `SITE_URL`, o build usa a `VERCEL_PROJECT_PRODUCTION_URL` da Vercel (seu domínio de produção). Preset de framework: Astro. Comando de build: `npm run build`. Diretório de saída: `dist`. Fixe o Node 22 ou mais novo, como pede o `engines`.
+
   </Fragment>
   <Fragment slot="netlify">
-    ```bash SITE_URL=https://your-site.netlify.app PAGES_BASE_PATH=/ ``` Comando de build: `npm run
-    build`. Diretório de publicação: `dist`. Adicione `NODE_VERSION=22` no ambiente do site. O
-    pós-processamento de assets da Netlify pode reescrever PNGs gerados; deixe-o desativado para
-    cards OG com bytes estáveis.
+
+```bash
+SITE_URL=https://your-site.netlify.app
+PAGES_BASE_PATH=/
+```
+
+Opcional na Netlify: sem `SITE_URL`, o build usa a `URL` da Netlify (o endereço principal do site). Comando de build: `npm run build`. Diretório de publicação: `dist`. Adicione `NODE_VERSION=22` no ambiente do site. O pós-processamento de assets da Netlify pode reescrever PNGs gerados; deixe-o desativado para cards OG com bytes estáveis.
+
   </Fragment>
   <Fragment slot="cf">
-    ```bash SITE_URL=https://your-site.pages.dev PAGES_BASE_PATH=/ ``` Comando de build: `npm run
-    build`. Diretório de saída do build: `dist`. Defina a flag de compatibilidade do Node como
-    `nodejs_22` (ou mais novo) no `wrangler.toml` ou no painel.
+
+```bash
+SITE_URL=https://your-site.pages.dev
+PAGES_BASE_PATH=/
+```
+
+Defina `SITE_URL` para produção. Sem ele, o build usa a `CF_PAGES_URL`, que é a URL de cada deploy individual, não o seu domínio de produção. Comando de build: `npm run build`. Diretório de saída do build: `dist`. Use o Node 22 ou mais novo (`NODE_VERSION=22`).
+
   </Fragment>
 </Tabs>
 
 ## Caminhos base e links
 
-Toda URL interna passa por `import.meta.env.BASE_URL`: links de navegação, links do rodapé, alternâncias de feed, caminhos de imagem OG, o favicon e a URL do módulo do Pagefind. É por isso que a mesma fonte gera em `/` e em `/brasa/` sem uma auditoria de links.
+Toda URL interna passa por `import.meta.env.BASE_URL`: links de navegação, links do rodapé, alternâncias de feed, caminhos de imagem OG, o favicon e a URL do módulo do Pagefind. Links que você escreve no conteúdo Markdown e MDX, como `[Instalar](/docs/installation)`, também recebem o caminho base, por meio de um pequeno plugin de Markdown no `astro.config.ts`. É por isso que a mesma fonte gera em `/` e em `/brasa/`.
 
 <Callout variant="warning" title="Um caminho base errado falha silenciosamente">
   O HTML ainda renderiza, mas CSS, fontes, imagens e o índice de busca dão 404. Após mudar o caminho
