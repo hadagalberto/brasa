@@ -5,14 +5,32 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only token: CI never writes to the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request supersedes the old run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Every build gets an explicit origin, as a real deployment would.
+  SITE_URL: https://example.com
+
 jobs:
   quality:
-    name: format, lint, check, build, e2e, axe (${{ matrix.os }})
+    name: quality (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [22]
+        include:
+          - os: ubuntu-latest
+            node: 24
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -20,14 +38,24 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      - name: engines matches the strictest dependency
+        run: npm run check:engines
+
       - name: Format
         run: npm run format:check
+
+      # Prettier once reflowed fenced code inside MDX tabs onto one line (P2-6):
+      # format, then prove every fence survived.
+      - name: MDX code fences survive Prettier
+        run: |
+          npm run format
+          npm run verify:mdx
 
       - name: Lint
         run: npm run lint
@@ -35,8 +63,14 @@ jobs:
       - name: Type check
         run: npm run check
 
+      - name: Unit tests
+        run: npm run test:unit
+
       - name: Build
         run: npm run build
+
+      - name: Built-site checks (links, OG images, sitemap, markup)
+        run: npm run test:links
 
       # --with-deps shells out to apt-get and only exists on Linux runners.
       - name: Install Playwright browsers (Linux system deps)
@@ -48,36 +82,54 @@ jobs:
         run: npx playwright install chromium
 
       - name: Test (Playwright + axe)
-        run: npm run test
+        run: npx playwright test
         env:
           CI: 'true'
+
+      # The suite must not write tracked files (it used to rewrite 165 PNGs).
+      - name: Tests leave the working tree clean
+        shell: bash
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
 
       # Lighthouse is an audit, not a portability gate: run it once on Linux
       # with the same wrapper used locally so CI and developers agree.
       - name: Lighthouse CI (mobile preset)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.node == 22
         run: npm run lhci:mobile
 
       - name: Lighthouse CI (desktop preset)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.node == 22
         run: npm run lhci:desktop
+
+      # Published on every run so the README's Lighthouse claim is checkable.
+      - name: Upload Lighthouse reports
+        if: always() && runner.os == 'Linux' && matrix.node == 22
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Upload test artifacts
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.os }}
-          path: |
-            playwright-report/
-            .lighthouseci/
+          name: playwright-report-${{ matrix.os }}-node${{ matrix.node }}
+          path: playwright-report/
           retention-days: 7
 
-  # The old CI only built at `/`, so a whole class of base-path bugs shipped
-  # green. This job builds the real GitHub Pages project-page path and runs
-  # the exact same e2e suite plus the link/meta crawler against it.
+  # The real GitHub Pages project-page path. Same e2e suite, plus the dist
+  # link crawler, so base-path bugs cannot ship green.
   base-path:
     name: base-path build, e2e and link crawl (/brasa)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PAGES_BASE_PATH: /brasa
+      SITE_URL: https://hadagalberto.github.io/brasa
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -85,7 +137,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -94,18 +146,16 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install chromium --with-deps
 
-      - name: Build with BASE_PATH=/brasa
+      - name: Build under /brasa
         run: npm run build
-        env:
-          BASE_PATH: /brasa
-          PAGES_BASE_PATH: /brasa
 
-      - name: E2E + link/meta/fragment crawl under /brasa
+      - name: Built-site checks under /brasa
+        run: npm run test:links
+
+      - name: E2E under /brasa
         run: npx playwright test -c playwright.basepath.config.ts
         env:
           CI: 'true'
-          BASE_PATH: /brasa
-          PAGES_BASE_PATH: /brasa
 
       - name: Upload base-path artifacts
         if: failure()
@@ -113,4 +163,116 @@ jobs:
         with:
           name: playwright-report-basepath
           path: playwright-report-basepath/
+          retention-days: 7
+
+  # Every optional section off and no socials: the theme must still build
+  # clean, pass axe and leave no trace of the disabled features.
+  minimal:
+    name: minimal config (features off, no socials)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BRASA_FEATURES: none
+      BRASA_SOCIALS: none
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Build with features off
+        run: npm run build
+
+      - name: Theme suite and built-site checks
+        run: npm run test:theme
+        env:
+          CI: 'true'
+
+  # Real builds in child processes: SITE_URL fallbacks per host, plain .md
+  # posts, cover images and missing translations (tests/build).
+  build-tests:
+    name: build tests (SITE_URL, content fixtures)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build tests
+        run: npm run test:build
+
+  # What a new user does first, on a fresh checkout each (P2-11):
+  #   acme         — rename the site, keep one blog post, two footer columns
+  #   reset        — `npm run reset` down to one example of each content kind
+  #   five-columns — five footer link columns in the config (P2-7)
+  # Each must pass the content-agnostic theme suite.
+  template:
+    name: template scenario (${{ matrix.scenario }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [acme, reset, five-columns]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: 'Scenario: rename to Acme, one post, new footer columns'
+        if: matrix.scenario == 'acme'
+        run: node tests/variants/acme-scenario.mjs
+
+      - name: 'Scenario: npm run reset'
+        if: matrix.scenario == 'reset'
+        run: npm run reset
+
+      - name: 'Scenario: five footer columns'
+        if: matrix.scenario == 'five-columns'
+        run: node tests/variants/five-columns-scenario.mjs
+
+      - name: Build
+        run: npm run build
+
+      - name: Theme suite
+        run: npm run test:theme
+        env:
+          CI: 'true'
+
+      - name: Upload test artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-template-${{ matrix.scenario }}
+          path: playwright-report/
           retention-days: 7

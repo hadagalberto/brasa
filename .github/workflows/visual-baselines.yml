@@ -1,0 +1,77 @@
+# Generates the Linux baselines for tests/demo/visual.spec.ts (P2-9), proves
+# they are stable and that the suite catches a small token change, then
+# uploads them as an artifact. A maintainer downloads the artifact, looks at
+# every image, and commits tests/__screenshots__/ by hand. Nothing here
+# writes to the repository.
+
+name: Visual baselines
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-baselines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baselines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_URL: https://example.com
+      CI: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Build
+        run: npm run build
+
+      - name: Generate baselines
+        run: |
+          rm -rf tests/__screenshots__/demo
+          npx playwright test -c playwright.visual.config.ts --update-snapshots=all
+
+      - name: Upload baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines-linux
+          path: tests/__screenshots__/
+          retention-days: 7
+
+      # Zero tolerance only works if the same build paints the same pixels.
+      - name: 'Stability: three more comparisons against the new baselines'
+        run: |
+          for run in 1 2 3; do
+            npx playwright test -c playwright.visual.config.ts
+          done
+
+      # The P2-9 acceptance check: --color-ember-500 lightness 0.685 -> 0.675
+      # (a change of a few RGB levels, on the logo's ember dot and the icons)
+      # must make the suite fail.
+      - name: 'Sensitivity: a small --color-ember-500 change must fail'
+        run: |
+          sed -i 's/--color-ember-500: oklch(0.685 /--color-ember-500: oklch(0.675 /' src/styles/global.css
+          if git diff --quiet src/styles/global.css; then
+            echo "::error::the mutation did not apply"; exit 1
+          fi
+          npm run build
+          if npx playwright test -c playwright.visual.config.ts --reporter=line; then
+            echo "::error::the visual suite did not notice the token change"; exit 1
+          fi
+          echo "The visual suite failed on the mutated build, as it must."

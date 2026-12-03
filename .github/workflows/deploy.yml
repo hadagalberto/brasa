@@ -1,18 +1,16 @@
 # Deploys the built site to GitHub Pages.
 #
-# The base path is configurable: it defaults to "/brasa" (a project page at
-# https://<user>.github.io/brasa). If you use a custom domain — or a
-# <user>.github.io repository — set BASE_PATH to "/" instead.
+# The base path and site URL come from `actions/configure-pages`, which knows
+# the real repository name and any custom domain:
+#   - project page  https://<user>.github.io/<repo>  → base_path "/<repo>"
+#   - user/org page https://<user>.github.io        → base_path ""
+#   - custom domain https://docs.example.com         → base_path ""
+# Forks and renamed repositories therefore deploy correctly with no edits.
 
 name: Deploy to GitHub Pages
 
 on:
   workflow_dispatch:
-    inputs:
-      base_path:
-        description: 'Base path for the build ("/" or "/<repo-name>")'
-        default: '/brasa'
-        required: false
   push:
     branches: [main]
 
@@ -26,12 +24,10 @@ permissions:
   pages: write
   id-token: write
 
-env:
-  BASE_PATH: ${{ github.event_name == 'workflow_dispatch' && inputs.base_path || '/brasa' }}
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -39,8 +35,12 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
 
       - name: Install dependencies
         run: npm ci
@@ -48,10 +48,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          PAGES_BASE_PATH: ${{ env.BASE_PATH }}
-
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -61,6 +59,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
