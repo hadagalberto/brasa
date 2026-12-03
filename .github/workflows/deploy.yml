@@ -5,7 +5,15 @@
 #   - project page  https://<user>.github.io/<repo>  → base_path "/<repo>"
 #   - user/org page https://<user>.github.io        → base_path ""
 #   - custom domain https://docs.example.com         → base_path ""
-# Forks and renamed repositories therefore deploy correctly with no edits.
+#
+# Opt-in outside the theme's own demo: a project scaffolded from Brasa (degit,
+# create-astro, "Use this template") or a fork inherits this file, and
+# publishing to Pages must be the owner's choice, not a side effect of the
+# first push. The build job therefore runs only for the theme's demo
+# repository, or when the repository variable DEPLOY_PAGES is "true"
+# (Settings → Secrets and variables → Actions → Variables), or when the
+# workflow is started by hand. Once enabled, forks, renamed repositories and
+# custom domains deploy with no edits to this file.
 
 name: Deploy to GitHub Pages
 
@@ -26,6 +34,12 @@ permissions:
 
 jobs:
   build:
+    # Owner and name are compared separately, so the guard does not hardcode
+    # a "/<repo>" path (see tests/unit/workflows.test.mjs).
+    if: >-
+      (github.repository_owner == 'hadagalberto' && github.event.repository.name == 'brasa')
+      || vars.DEPLOY_PAGES == 'true'
+      || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

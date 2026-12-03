@@ -92,7 +92,9 @@ also tests Node 24).
 receives the whole repository. `npm run reset` removes what describes Brasa
 rather than your site: the demo content (except one example of each kind), the
 demo test suite `tests/demo/` and its visual baselines, `SPEC.md`,
-`CHANGELOG.md` and `docs/`. Delete `.github/assets/` and
+`CHANGELOG.md` and `docs/`, and it replaces the maintainer's author profile
+with a placeholder (`your-name`). The Pages deploy workflow stays but does not
+run until you enable it ([GitHub Pages](#github-pages)). Delete `.github/assets/` and
 `.github/workflows/visual-baselines.yml` too if you do not want the README
 images and the baseline workflow. The theme suite (`npm run test:theme`) keeps
 passing after any of these edits; CI proves it on every push.
@@ -164,11 +166,19 @@ and publishes `dist`. Two variables matter:
 
 ### GitHub Pages
 
-Enable **Settings → Pages → Source: GitHub Actions**. The bundled
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) reads the base
-path and site URL from `actions/configure-pages`, so project pages
-(`/<repo>`), user pages and custom domains deploy correctly with no edits, in
-forks and renamed repositories too.
+The bundled [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) is
+**off by default** in your copy: it deploys only the theme's own demo, so a new
+project never publishes to Pages by surprise. To turn it on:
+
+1. Enable **Settings → Pages → Source: GitHub Actions**.
+2. Add the repository variable `DEPLOY_PAGES` with the value `true`
+   (**Settings → Secrets and variables → Actions → Variables**). Every push to
+   `main` then deploys. Without the variable you can still run the workflow by
+   hand from the **Actions** tab.
+
+It reads the base path and site URL from `actions/configure-pages`, so project
+pages (`/<repo>`), user pages and custom domains need no edits to the workflow,
+in forks and renamed repositories too.
 
 ### Vercel
 

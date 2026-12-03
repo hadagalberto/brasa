@@ -90,7 +90,7 @@ SITE_URL=https://username.github.io/repo-name
 PAGES_BASE_PATH=/repo-name
 ```
 
-Você não digita esses valores: o `deploy.yml` incluído lê os dois de `actions/configure-pages`, que conhece o nome real do repositório e qualquer domínio próprio. Forks, repositórios renomeados, sites de usuário (base `/`) e domínios próprios publicam sem edições. O workflow só roda em `main`; o workflow de CI cuida dos pull requests.
+Você não digita esses valores: o `deploy.yml` incluído lê os dois de `actions/configure-pages`, que conhece o nome real do repositório e qualquer domínio próprio. Forks, repositórios renomeados, sites de usuário (base `/`) e domínios próprios dispensam edições nele. Num projeto criado a partir do Brasa o workflow fica desligado até você optar: ative **Settings → Pages → Source: GitHub Actions** e crie a variável de repositório `DEPLOY_PAGES` = `true` (ou rode-o à mão pela aba Actions). Daí em diante ele roda a cada push em `main`; o workflow de CI cuida dos pull requests.
 
   </Fragment>
   <Fragment slot="vercel">

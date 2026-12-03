@@ -117,3 +117,123 @@ test('dependabot watches npm and GitHub Actions', () => {
   const ecosystems = config.updates.map((update) => update['package-ecosystem']).sort();
   assert.deepEqual(ecosystems, ['github-actions', 'npm']);
 });
+
+/*
+ * Review finding (2026-12, deploy opt-in): deploy.yml ran on every push to
+ * main, and scaffolds copied with degit/create-astro inherited it, so an
+ * adopter's first push tried to publish to Pages. The guard below must be
+ * true for the maintainer's demo repository and false for any other
+ * repository unless the adopter opts in.
+ *
+ * Oracle: a small evaluator for the subset of the GitHub Actions expression
+ * language the guard uses (`==`, `&&`, `||`, parentheses, string literals and
+ * context paths). Per the GitHub docs ("Expressions → Operators"), `==` on
+ * strings ignores case, and a missing context value is null, which never
+ * equals a non-empty string.
+ */
+function evaluate(expression, context) {
+  const tokens = expression.match(/\(|\)|&&|\|\||==|'[^']*'|[A-Za-z_][\w.-]*/g) ?? [];
+  let index = 0;
+  const peek = () => tokens[index];
+  const next = () => tokens[index++];
+  const lookup = (path) =>
+    path.split('.').reduce((value, key) => (value == null ? undefined : value[key]), context);
+  function operand() {
+    const token = next();
+    if (token === '(') {
+      const value = or();
+      assert.equal(next(), ')', `unbalanced parentheses in ${expression}`);
+      return value;
+    }
+    if (token.startsWith("'")) return token.slice(1, -1);
+    return lookup(token) ?? null;
+  }
+  function comparison() {
+    const left = operand();
+    if (peek() !== '==') return Boolean(left);
+    next();
+    const right = operand();
+    if (typeof left === 'string' && typeof right === 'string') {
+      return left.toLowerCase() === right.toLowerCase();
+    }
+    return left === right;
+  }
+  function and() {
+    let value = comparison();
+    while (peek() === '&&') {
+      next();
+      value = comparison() && value;
+    }
+    return value;
+  }
+  function or() {
+    let value = and();
+    while (peek() === '||') {
+      next();
+      value = and() || value;
+    }
+    return value;
+  }
+  const result = or();
+  assert.equal(index, tokens.length, `unparsed tokens in ${expression}`);
+  return result;
+}
+
+function runContext({ owner, name, event = 'push', vars = {} }) {
+  return {
+    github: {
+      repository: `${owner}/${name}`,
+      repository_owner: owner,
+      event_name: event,
+      event: { repository: { name, owner: { login: owner } } },
+    },
+    vars,
+  };
+}
+
+test('deploy.yml deploys the maintainer demo and nothing else by default', () => {
+  const workflow = parse(read('.github/workflows/deploy.yml'));
+  const guard = String(workflow.jobs.build.if ?? '').replace(/^\$\{\{|\}\}$/g, '');
+  assert.ok(guard.trim(), 'the build job needs an `if:` guard');
+  const runs = (context) => evaluate(guard, context);
+
+  // The maintainer's demo keeps deploying on every push to main.
+  assert.equal(runs(runContext({ owner: 'hadagalberto', name: 'brasa' })), true);
+  assert.equal(runs(runContext({ owner: 'HadaGalberto', name: 'Brasa' })), true);
+  // A scaffold or fork does not, whatever it is called.
+  assert.equal(runs(runContext({ owner: 'acme', name: 'site' })), false);
+  assert.equal(runs(runContext({ owner: 'acme', name: 'brasa' })), false);
+  assert.equal(runs(runContext({ owner: 'hadagalberto', name: 'other' })), false);
+  assert.equal(
+    runs(runContext({ owner: 'acme', name: 'site', vars: { DEPLOY_PAGES: 'no' } })),
+    false,
+  );
+  // ...until the adopter opts in with the repository variable, or runs it by hand.
+  assert.equal(
+    runs(runContext({ owner: 'acme', name: 'site', vars: { DEPLOY_PAGES: 'true' } })),
+    true,
+  );
+  assert.equal(runs(runContext({ owner: 'acme', name: 'site', event: 'workflow_dispatch' })), true);
+
+  // Every other job waits for the guarded build, so a skipped build skips it.
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name === 'build') continue;
+    assert.ok([job.needs].flat().includes('build'), `job ${name} must need build`);
+  }
+});
+
+test('both READMEs and deployment docs tell adopters how to turn deploy on', () => {
+  for (const file of [
+    'README.md',
+    'README.pt-BR.md',
+    'src/content/docs/deployment.mdx',
+    'src/content/docs/pt-br/deployment.mdx',
+  ]) {
+    const text = read(file);
+    assert.ok(text.includes('DEPLOY_PAGES'), `${file} does not mention DEPLOY_PAGES`);
+    assert.ok(
+      !/deploy correctly with no edits|publicam sem edições|deploy without edits/.test(text),
+      file,
+    );
+  }
+});

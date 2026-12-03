@@ -93,7 +93,9 @@ e a CI também testa o Node 24).
 projeto novo recebe o repositório inteiro. `npm run reset` remove o que
 descreve o Brasa e não o seu site: o conteúdo demo (exceto um exemplo de cada
 tipo), a suíte `tests/demo/` e suas baselines visuais, `SPEC.md`,
-`CHANGELOG.md` e `docs/`. Apague também `.github/assets/` e
+`CHANGELOG.md` e `docs/`, e troca o perfil de autor do mantenedor por um
+provisório (`your-name`). O workflow de deploy no Pages continua no projeto, mas
+só roda depois que você o ligar ([GitHub Pages](#github-pages)). Apague também `.github/assets/` e
 `.github/workflows/visual-baselines.yml` se não quiser as imagens do README e o
 workflow de baselines. A suíte do tema (`npm run test:theme`) continua passando
 depois dessas edições; a CI prova isso a cada push.
@@ -165,11 +167,19 @@ e publicam `dist`. Duas variáveis importam:
 
 ### GitHub Pages
 
-Ative **Settings → Pages → Source: GitHub Actions**. O workflow incluído,
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), lê o caminho base
-e a URL do site de `actions/configure-pages`; páginas de projeto (`/<repo>`),
-páginas de usuário e domínios próprios funcionam sem edição, inclusive em forks
-e repositórios renomeados.
+O workflow incluído, [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml),
+vem **desligado** na sua cópia: ele só publica a demo do próprio tema, então um
+projeto novo nunca publica no Pages de surpresa. Para ligar:
+
+1. Ative **Settings → Pages → Source: GitHub Actions**.
+2. Crie a variável de repositório `DEPLOY_PAGES` com o valor `true`
+   (**Settings → Secrets and variables → Actions → Variables**). A partir daí
+   todo push em `main` publica. Sem a variável, você ainda pode rodar o
+   workflow à mão pela aba **Actions**.
+
+Ele lê o caminho base e a URL do site de `actions/configure-pages`; páginas de
+projeto (`/<repo>`), páginas de usuário e domínios próprios dispensam edições no
+workflow, inclusive em forks e repositórios renomeados.
 
 ### Vercel
 
