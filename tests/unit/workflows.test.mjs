@@ -2,7 +2,7 @@
  * Workflow invariants (P1-4, P2-9, P2-11, P3-12.5), checked on the parsed YAML.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { parse } from 'yaml';
@@ -229,6 +229,9 @@ test('both READMEs and deployment docs tell adopters how to turn deploy on', () 
     'src/content/docs/deployment.mdx',
     'src/content/docs/pt-br/deployment.mdx',
   ]) {
+    // `npm run reset` removes the Deployment docs pages (it keeps only
+    // installation.mdx), and adopters run this suite in their own CI.
+    if (!existsSync(file)) continue;
     const text = read(file);
     assert.ok(text.includes('DEPLOY_PAGES'), `${file} does not mention DEPLOY_PAGES`);
     assert.ok(

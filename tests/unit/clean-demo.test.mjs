@@ -73,14 +73,22 @@ afterEach(() => {
   while (dirs.length) rmSync(dirs.pop(), { recursive: true, force: true });
 });
 
-// The maintainer's real author profiles and a post that names that author,
-// so the reset is checked against the strings it must remove.
+// The maintainer's author profile (the identifying fields of the demo's
+// hadjunior.json, inlined because a reset project no longer has that file)
+// and a post that names that author, so the reset is checked against the
+// strings it must remove.
+const maintainer = (extra) =>
+  JSON.stringify({
+    name: 'Hadagalberto Junior',
+    role: 'Creator of Brasa',
+    bio: 'Builds themes and tooling.',
+    location: 'São Paulo, Brazil',
+    links: [{ label: 'GitHub', href: 'https://github.com/hadagalberto', icon: 'github' }],
+    ...extra,
+  });
 const REAL_AUTHOR = {
-  'src/content/authors/hadjunior.json': readFileSync('src/content/authors/hadjunior.json', 'utf8'),
-  'src/content/authors/pt-br/hadjunior.json': readFileSync(
-    'src/content/authors/pt-br/hadjunior.json',
-    'utf8',
-  ),
+  'src/content/authors/hadjunior.json': maintainer({}),
+  'src/content/authors/pt-br/hadjunior.json': maintainer({ lang: 'pt-br' }),
 };
 const POST_BODY = [
   '---',
