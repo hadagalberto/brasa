@@ -71,7 +71,12 @@ test.describe('visual regression', () => {
             caret: 'hide',
             // Regions that change between runs by design: the marquee and
             // count-up numbers animate, and dates/years come from the clock.
-            mask: [page.locator('.marquee-track, [data-countup], time')],
+            // The 11px stroke icons inside the dashboard mock are the one
+            // non-deterministic paint: CI's Node 24 runner and Windows both
+            // drew up to 46 different pixels there between identical runs
+            // (diff box x 858-1227, y 569-707 on home 1440). They are masked;
+            // everything around them is still compared at zero tolerance.
+            mask: [page.locator('.marquee-track, [data-countup], time, .mock-window svg')],
             // Pinned budget: zero differing pixels at zero colour tolerance.
             // Baselines and comparisons both run on the same Linux image with
             // CPU rasterization, which is pixel-deterministic, and some tokens

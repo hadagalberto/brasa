@@ -126,7 +126,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-${{ matrix.os }}-node${{ matrix.node }}
-          path: playwright-report/
+          # The visual report holds the expected/actual/diff images.
+          path: |
+            playwright-report/
+            playwright-report-visual/
+          if-no-files-found: ignore
           retention-days: 7
 
   # The real GitHub Pages project-page path. Same e2e suite, plus the dist
