@@ -46,6 +46,8 @@ each is fixed and covered:
 
 Before: 6/10. After: 8/10. Every P1 and P2 item is fixed and tested, the
 template now survives a rename and `npm run reset`, and the visual suite
-fails on a one-step token change. Two points stay open: the old screenshots
-still weigh on `.git` history, and Lighthouse scores were not re-measured on a
-clean host.
+fails on a one-step token change. Lighthouse CI asserts at least 0.98 in all
+four categories (mobile and desktop presets) on every push, on a clean CI
+runner, and the reports are uploaded. What stays open: the old screenshots
+still weigh on `.git` history, and the 404 page highlights "Home" in the main
+navigation.

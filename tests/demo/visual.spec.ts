@@ -78,10 +78,10 @@ test.describe('visual regression', () => {
             // everything around them is still compared at zero tolerance.
             mask: [page.locator('.marquee-track, [data-countup], time, .mock-window svg')],
             // Pinned budget: zero differing pixels at zero colour tolerance.
-            // Baselines and comparisons both run on the same Linux image with
-            // CPU rasterization, which is pixel-deterministic, and some tokens
-            // paint very few pixels (--color-ember-500 fills the logo's 1px
-            // ember dot above the fold), so any tolerance would hide them.
+            // With the icons above masked, CPU rasterization on the Linux CI
+            // image paints identical pixels on every runner seen so far. Some
+            // tokens paint very few pixels (--color-ember-500 fills the logo's
+            // 1px ember dot above the fold), so any tolerance would hide them.
             maxDiffPixelRatio: 0,
             threshold: 0,
           });
