@@ -6,6 +6,8 @@
  *
  * `featured` renders the wide hero card shown once on the blog index.
  */
+import { Image } from 'astro:assets';
+
 import Icon from '../Icon.astro';
 import PostMeta from './PostMeta.astro';
 import TagPill from './TagPill.astro';
@@ -45,6 +47,16 @@ const strings = ui(post.data.lang).blog;
     >
       <Icon name="flame" size={200} />
     </span>
+  )}
+
+  {post.data.cover && !compact && (
+    <Image
+      src={post.data.cover}
+      alt={post.data.coverAlt ?? ''}
+      widths={[400, 800, 1200]}
+      sizes={featured ? '(min-width: 64rem) 60rem, 100vw' : '(min-width: 64rem) 24rem, 100vw'}
+      class="aspect-[1200/630] w-full rounded-xl border border-line object-cover"
+    />
   )}
 
   <div class="flex items-center gap-3">

@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
 
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Avatar from '../../../components/Avatar.astro';
@@ -28,8 +29,9 @@ import {
 } from '../../../lib/posts';
 import type { Post } from '../../../lib/posts';
 import { authorId } from '../../../lib/posts';
-import { locales, ui, type Locale } from '../../../i18n';
+import { locales, localizedPath, ui, type Locale } from '../../../i18n';
 import { brasa } from '../../../brasa.config';
+import { missingTranslations } from '../../../lib/translations';
 import { withBase } from '../../../lib/with-base';
 
 export async function getStaticPaths() {
@@ -60,6 +62,13 @@ const { post, lang } = Astro.props;
 const t = ui(lang);
 const { Content, headings } = await render(post);
 
+// Posts may exist in one locale only: the switcher then goes to the other
+// locale's blog index instead of a 404, and no hreflang is emitted for it.
+Astro.locals.missingTranslations = await missingTranslations(
+  async (code) => (await getPosts(code)).some((entry) => postSlug(entry) === postSlug(post)),
+  '/blog',
+);
+
 const author = await getAuthor(post.data.author, lang);
 const allPosts = await getPosts(lang);
 const { prev, next } = neighbours(allPosts, post);
@@ -70,11 +79,23 @@ const url = new URL(
   withBase(`${lang === 'pt-br' ? 'pt-br/' : ''}blog/${postSlug(post)}/`),
   Astro.site ?? Astro.url,
 ).toString();
-const ogImage = withBase(`og/blog/${postSlug(post)}${lang === 'pt-br' ? '-pt-br' : ''}.png`);
+// A cover, when set, is also the social card: cropped to 1200x630 PNG by
+// astro:assets (P2-10). Otherwise the generated ember card is used.
+const ogImage = post.data.cover
+  ? (
+      await getImage({
+        src: post.data.cover,
+        width: 1200,
+        height: 630,
+        fit: 'cover',
+        format: 'png',
+      })
+    ).src
+  : withBase(`og/blog/${postSlug(post)}${lang === 'pt-br' ? '-pt-br' : ''}.png`);
 
 const crumbs: Crumb[] = [
-  { label: lang === 'pt-br' ? 'Início' : 'Home', href: lang === 'pt-br' ? '/pt-br/' : '/' },
-  { label: t.blog.allEssays, href: lang === 'pt-br' ? '/pt-br/blog' : '/blog' },
+  { label: lang === 'pt-br' ? 'Início' : 'Home', href: localizedPath('/', lang) },
+  { label: t.blog.allEssays, href: localizedPath('/blog', lang) },
   { label: post.data.title },
 ];
 const seoCrumbs = [
@@ -138,6 +159,20 @@ const relatedData = await Promise.all(
         </a>
       </div>
     </Container>
+
+    {post.data.cover && (
+      <Container size="md" class="mt-10">
+        <Image
+          src={post.data.cover}
+          alt={post.data.coverAlt ?? ''}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(min-width: 64rem) 56rem, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          class="w-full rounded-2xl border border-line"
+        />
+      </Container>
+    )}
 
     <!-- Mobile / tablet TOC: native <details>, zero JS to operate. -->
     <Container size="md" class="mt-10 xl:hidden">

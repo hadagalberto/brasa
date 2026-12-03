@@ -6,18 +6,22 @@
  */
 
 import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { brasa } from '../brasa.config';
 import { localizedPath, type Locale } from '../i18n';
+import { stripLocaleFolder } from './locale-schema.mjs';
+
+const LOCALE_CODES = brasa.locales.available.map((entry) => entry.code);
 
 export type Post = CollectionEntry<'blog'>;
 export type Author = CollectionEntry<'authors'>;
 
 /** Collection ids carry the locale folder; route slugs do not. */
 export function postSlug(post: Post): string {
-  return post.id.replace(/^pt-br\//, '');
+  return stripLocaleFolder(post.id, LOCALE_CODES);
 }
 
 export function authorId(author: Author): string {
-  return author.id.replace(/^pt-br\//, '');
+  return stripLocaleFolder(author.id, LOCALE_CODES);
 }
 
 /** Published posts for one locale, newest first. Drafts never render. */

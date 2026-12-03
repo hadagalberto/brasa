@@ -1,6 +1,7 @@
 ---
 import { brasa } from '../brasa.config';
 import { withBase } from '../lib/with-base';
+import { FALLBACK_SITE } from '../lib/site-url.mjs';
 import {
   localeLang,
   locales,
@@ -48,7 +49,7 @@ const {
   lang = 'en',
 } = Astro.props;
 
-const site = Astro.site ?? new URL('https://example.com');
+const site = Astro.site ?? new URL(FALLBACK_SITE);
 
 /**
  * Every internal URL goes through withBase() and one trailing-slash convention
@@ -67,12 +68,20 @@ function absolute(path: string): string {
 
 const canonical = absolute(Astro.url.pathname);
 const ogImage = absolute(image);
-const alternates = locales.map((code) => ({
-  code,
-  lang: localeLang[code],
-  href: absolute(switchLocalePath(Astro.url.pathname, code)),
-}));
-const xDefault = absolute(unlocalizedPath(Astro.url.pathname));
+// hreflang only names translations that exist (a post written in one locale
+// has no alternate); the default locale missing means x-default is this page.
+const missing = Astro.locals.missingTranslations ?? {};
+const alternates = locales
+  .filter((code) => missing[code] === undefined)
+  .map((code) => ({
+    code,
+    lang: localeLang[code],
+    href: absolute(switchLocalePath(Astro.url.pathname, code)),
+  }));
+const xDefault =
+  missing[brasa.locales.default as Locale] === undefined
+    ? absolute(unlocalizedPath(Astro.url.pathname))
+    : canonical;
 const fullTitle =
   title === brasa.site.name
     ? `${brasa.site.name} — ${brasa.site.tagline}`
@@ -142,16 +151,24 @@ if (breadcrumbs && breadcrumbs.length > 0) {
 
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical} />
-{alternates.map((alternate) => (
-  <link rel="alternate" hreflang={alternate.lang} href={alternate.href} />
-))}
-<link rel="alternate" hreflang="x-default" href={xDefault} />
+{
+  /* A noindex page (the 404) has no canonical URL of its own: pointing
+     search engines at `/404/` advertised a URL that does not exist. */
+  !noindex && (
+    <>
+      <link rel="canonical" href={canonical} />
+      {alternates.map((alternate) => (
+        <link rel="alternate" hreflang={alternate.lang} href={alternate.href} />
+      ))}
+      <link rel="alternate" hreflang="x-default" href={xDefault} />
+    </>
+  )
+}
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 <meta name="theme-color" content="#120c09" />
 
 <meta property="og:type" content={type} />
-<meta property="og:url" content={canonical} />
+{!noindex && <meta property="og:url" content={canonical} />}
 <meta property="og:site_name" content={brasa.site.name} />
 <meta property="og:title" content={fullTitle} />
 <meta property="og:description" content={description} />

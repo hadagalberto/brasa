@@ -6,7 +6,11 @@
 
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { withBase } from './with-base';
+import { brasa } from '../brasa.config';
 import { localizedPath, ogLocale, type Locale } from '../i18n';
+import { stripLocaleFolder } from './locale-schema.mjs';
+
+const LOCALE_CODES = brasa.locales.available.map((entry) => entry.code);
 
 export type Doc = CollectionEntry<'docs'>;
 
@@ -17,7 +21,7 @@ export type DocGroup = (typeof DOC_GROUPS)[number];
 
 /** Collection ids carry the locale folder; route slugs do not. */
 export function docSlug(doc: Doc): string {
-  return doc.id.replace(/^pt-br\//, '');
+  return stripLocaleFolder(doc.id, LOCALE_CODES);
 }
 
 /** Stably sorted manual: section order, then author-assigned order, then title. */
@@ -60,9 +64,22 @@ export function docsNeighbours(docs: Doc[], doc: Doc): { prev: Doc | null; next:
 
 /** "edit this page" URL, derived from the repo configured in brasa.config.ts. */
 export function editUrl(doc: Doc, repo: string, branch = 'main'): string {
-  return `${repo.replace(/\/$/, '')}/edit/${branch}/src/content/docs/${doc.id}.mdx`;
+  // filePath keeps the real extension, so .md pages link to the right file.
+  const file = doc.filePath ?? `src/content/docs/${doc.id}.mdx`;
+  return `${repo.replace(/\/$/, '')}/edit/${branch}/${file.replace(/^\.\//, '')}`;
+}
+
+/**
+ * OG card file stem, shared by the page meta tags AND the image endpoint so
+ * the two can never drift apart again (P1-2: pages pointed at `faq-en.png`
+ * while the endpoint wrote `faq.png`). Same convention as blog posts: no
+ * suffix for the default locale, `-<locale>` for the others.
+ */
+export function docOgFile(doc: Doc): string {
+  const lang = doc.data.lang;
+  return `${docSlug(doc)}${lang === brasa.locales.default ? '' : `-${lang}`}`;
 }
 
 export function ogImagePath(doc: Doc): string {
-  return withBase(`og/docs/${docSlug(doc)}-${doc.data.lang}.png`);
+  return withBase(`og/docs/${docOgFile(doc)}.png`);
 }

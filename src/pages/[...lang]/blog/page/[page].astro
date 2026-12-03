@@ -14,6 +14,7 @@ import {
 } from '../../../../lib/posts';
 import { localizedPath, locales, normalizeLocale, ui } from '../../../../i18n';
 import { brasa } from '../../../../brasa.config';
+import { missingTranslations } from '../../../../lib/translations';
 
 export async function getStaticPaths() {
   if (!brasa.features.blog) return [];
@@ -44,6 +45,12 @@ const featured = pickFeatured(posts);
 const gridPosts = posts.filter((post) => post.id !== featured?.id);
 const basePath = localizedPath('/blog', lang);
 const { posts: pagePosts, totalPages } = paginate(gridPosts, page, basePath);
+
+Astro.locals.missingTranslations = await missingTranslations(async (code) => {
+  const all = await getPosts(code);
+  const grid = all.filter((post) => post.id !== pickFeatured(all)?.id);
+  return Math.ceil(grid.length / PAGE_SIZE) >= page;
+}, '/blog');
 
 const pageData = await Promise.all(
   pagePosts.map(async (post) => ({ post, author: await getAuthor(post.data.author, lang) })),

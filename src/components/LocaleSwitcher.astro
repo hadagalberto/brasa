@@ -18,7 +18,8 @@ const options = locales.map((code) => ({
   code,
   label: code === 'en' ? 'EN' : 'PT',
   fullLabel: code === 'en' ? 'English' : 'Português (Brasil)',
-  href: switchLocalePath(Astro.url.pathname, code),
+  // A page with no translation in `code` links to that locale's fallback.
+  href: Astro.locals.missingTranslations?.[code] ?? switchLocalePath(Astro.url.pathname, code),
   active: code === lang,
 }));
 ---

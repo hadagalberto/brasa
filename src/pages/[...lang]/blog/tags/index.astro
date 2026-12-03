@@ -36,18 +36,22 @@ const tags = collectTags(posts);
         </p>
       </header>
 
-      <ul class="mt-12 flex flex-wrap gap-3" aria-label={b.tags.aria}>
-        {tags.map((tag) => (
-          <li>
-            <TagPill
-              label={tag.label}
-              href={tagHref(tag.label, lang)}
-              count={tag.count}
-              class="h-10 px-4 text-sm"
-            />
-          </li>
-        ))}
-      </ul>
+      {tags.length > 0 ? (
+        <ul class="mt-12 flex flex-wrap gap-3" aria-label={b.tags.aria}>
+          {tags.map((tag) => (
+            <li>
+              <TagPill
+                label={tag.label}
+                href={tagHref(tag.label, lang)}
+                count={tag.count}
+                class="h-10 px-4 text-sm"
+              />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="mt-12 text-body-lg text-ink-2">{t.blog.noPosts}</p>
+      )}
     </Container>
   </div>
 </BaseLayout>

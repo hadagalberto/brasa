@@ -8,6 +8,7 @@ import PostCard from '../../../../components/blog/PostCard.astro';
 import { authorId, getAuthors, getPosts } from '../../../../lib/posts';
 import { locales, localizedPath, normalizeLocale, ui } from '../../../../i18n';
 import { brasa } from '../../../../brasa.config';
+import { missingTranslations } from '../../../../lib/translations';
 
 export async function getStaticPaths() {
   if (!brasa.features.blog) return [];
@@ -29,6 +30,10 @@ const t = ui(lang);
 const { author: authorParam } = Astro.params;
 const posts = await getPosts(lang);
 const authors = await getAuthors(lang);
+Astro.locals.missingTranslations = await missingTranslations(
+  async (code) => (await getPosts(code)).some((post) => post.data.author === authorParam),
+  '/blog',
+);
 const authorEntry = authors.find((entry) => authorId(entry) === authorParam);
 if (!authorEntry) {
   throw new Error(`Author page generated for unknown author "${authorParam}" (${lang})`);

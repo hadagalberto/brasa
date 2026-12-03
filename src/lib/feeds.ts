@@ -5,10 +5,13 @@
  */
 import { brasa } from '../brasa.config';
 import { withBase } from './with-base';
+import { FALLBACK_SITE as FALLBACK_SITE_URL } from './site-url.mjs';
 import type { Locale } from '../i18n';
-import { formatRssDate, getAuthor, getAuthors, getPosts, postHref } from './posts';
+import { authorId, formatRssDate, getAuthor, getAuthors, getPosts, postHref } from './posts';
 
-const FALLBACK_SITE = new URL('https://hadagalberto.github.io/brasa');
+// Astro always passes `site` (astro.config.ts resolves it); this only guards
+// direct calls from tests or scripts.
+const FALLBACK_SITE = new URL(FALLBACK_SITE_URL);
 
 const COPY: Record<Locale, { title: string; description: string; language: string }> = {
   en: {
@@ -101,7 +104,7 @@ export async function jsonFeed(locale: Locale, site: URL | undefined): Promise<o
     description: copy.description,
     authors: [{ name: brasa.site.author, url: brasa.site.github }],
     items: posts.map((post) => {
-      const author = authors.find((entry) => entry.id.replace(/^pt-br\//, '') === post.data.author);
+      const author = authors.find((entry) => authorId(entry) === post.data.author);
       const url = new URL(postHref(post), base).toString();
       return {
         id: url,

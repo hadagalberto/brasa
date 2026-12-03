@@ -7,6 +7,7 @@ import PostCard from '../../../../components/blog/PostCard.astro';
 import { collectTags, getAuthor, getPosts, tagSlug } from '../../../../lib/posts';
 import { localizedPath, locales, normalizeLocale, ui } from '../../../../i18n';
 import { brasa } from '../../../../brasa.config';
+import { missingTranslations } from '../../../../lib/translations';
 
 export async function getStaticPaths() {
   if (!brasa.features.blog) return [];
@@ -29,6 +30,11 @@ const { tag: tagParam } = Astro.params;
 const posts = await getPosts(lang);
 const tagged = posts.filter((post) => post.data.tags.some((tag) => tagSlug(tag) === tagParam));
 const label = tagged[0]?.data.tags.find((tag) => tagSlug(tag) === tagParam) ?? '';
+
+Astro.locals.missingTranslations = await missingTranslations(
+  async (code) => collectTags(await getPosts(code)).some((tag) => tag.slug === tagParam),
+  '/blog/tags',
+);
 
 const pageData = await Promise.all(
   tagged.map(async (post) => ({ post, author: await getAuthor(post.data.author, lang) })),
