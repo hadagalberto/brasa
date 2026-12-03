@@ -76,6 +76,15 @@ test('ci.yml runs every suite and checks the tree stays clean', () => {
   const testIndex = quality.indexOf('npx playwright test');
   const cleanIndex = quality.indexOf('test -z "$(git status --porcelain)"');
   assert.ok(cleanIndex > testIndex, 'the clean-tree check must run after the tests');
+  // P2-9: the visual suite runs on Linux against committed baselines, and the
+  // tree must still be clean afterwards (no baseline is written).
+  const visual = ci.jobs.quality.steps.find((step) =>
+    (step.run ?? '').includes('playwright.visual.config.ts'),
+  );
+  assert.ok(visual, 'quality job does not run the visual suite');
+  assert.equal(visual.if, "runner.os == 'Linux'");
+  assert.ok(!visual.run.includes('--update-snapshots'), 'CI must never rewrite baselines');
+  assert.ok(cleanIndex > quality.indexOf('playwright.visual.config.ts'));
 
   assert.ok(runs('base-path').includes('npm run test:links'));
   assert.equal(ci.jobs['base-path'].env.PAGES_BASE_PATH, '/brasa');

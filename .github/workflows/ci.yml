@@ -86,6 +86,14 @@ jobs:
         env:
           CI: 'true'
 
+      # Zero-tolerance comparison against the committed Linux baselines
+      # (P2-9). They come from the manual "Visual baselines" workflow.
+      - name: Visual regression (Linux baselines)
+        if: runner.os == 'Linux'
+        run: npx playwright test -c playwright.visual.config.ts
+        env:
+          CI: 'true'
+
       # The suite must not write tracked files (it used to rewrite 165 PNGs).
       - name: Tests leave the working tree clean
         shell: bash
