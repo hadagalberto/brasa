@@ -65,7 +65,11 @@ export interface BrasaConfig {
   nav: NavLink[];
   footer: {
     columns: FooterColumn[];
-    socials: SocialLink[];
+    /**
+     * Icon links under the footer logo. Optional: leave it out (or `[]`) and
+     * the row is not rendered. Only list accounts you control.
+     */
+    socials?: SocialLink[];
     newsletter: NewsletterConfig;
     note: string;
   };
@@ -208,10 +212,13 @@ export const brasa: BrasaConfig = {
         ],
       },
     ],
+    // Only accounts the project controls. Add your own, for example:
+    //   { label: 'X (Twitter)', href: 'https://x.com/<your-account>', icon: 'x' },
+    //   { label: 'Discord', href: 'https://discord.gg/<your-invite>', icon: 'discord' },
+    //   { label: 'Email', href: 'mailto:hello@example.com', icon: 'mail' },
+    // Feed links are hidden automatically when `features.blog` is off.
     socials: [
       { label: 'GitHub', href: 'https://github.com/hadagalberto/brasa', icon: 'github' },
-      { label: 'X (Twitter)', href: 'https://x.com/hadagalberto', icon: 'x' },
-      { label: 'Discord', href: 'https://discord.gg/brasa', icon: 'discord' },
       { label: 'RSS feed', href: '/rss.xml', icon: 'rss' },
     ],
     newsletter: {
@@ -245,11 +252,25 @@ export const brasa: BrasaConfig = {
     changelog: true,
     search: true,
   },
-  basePath: process.env.PAGES_BASE_PATH ?? '/',
+  // `||` not `??`: actions/configure-pages reports '' for a root site.
+  basePath: process.env.PAGES_BASE_PATH || '/',
   contact: {
     action: process.env.CONTACT_FORM_ACTION ?? '',
   },
 };
+
+/*
+ * Test-only overrides, used by the CI "minimal" job to prove the theme still
+ * builds clean with every optional section switched off. Leave them unset.
+ *   BRASA_FEATURES=none  → blog, docs, changelog and search all disabled
+ *   BRASA_SOCIALS=none   → no footer social links
+ */
+if (process.env.BRASA_FEATURES === 'none') {
+  brasa.features = { blog: false, docs: false, changelog: false, search: false };
+}
+if (process.env.BRASA_SOCIALS === 'none') {
+  brasa.footer.socials = [];
+}
 
 /** Resolve a nav/footer link's label for a locale (config is the source). */
 export function localizedLabel(link: NavLink, locale: string): string {
@@ -274,4 +295,9 @@ export function featureForPath(path: string): keyof BrasaConfig['features'] | nu
 export function featureEnabled(path: string): boolean {
   const feature = featureForPath(path);
   return feature === null || brasa.features[feature];
+}
+
+/** Configured social links minus those whose feature is off (e.g. RSS). */
+export function enabledSocials(): SocialLink[] {
+  return (brasa.footer.socials ?? []).filter((social) => featureEnabled(social.href));
 }

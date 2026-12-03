@@ -137,6 +137,7 @@ export const en = {
     },
     copyright: (year: number, author: string) =>
       `© ${year} ${author} · Released under the MIT license.`,
+    socials: 'Project links',
     note: 'Brasa is open-source under the MIT license. Built with Astro, warm by design.',
   },
   home: {

@@ -8,7 +8,12 @@
  * Astro source element to annotate. This small post-build pass marks every
  * code surface with `data-pagefind-ignore` before `pagefind --site dist`
  * runs. It only adds an attribute; it never rewrites content.
+ *
+ * It then runs Pagefind itself — but only when the build contains the search
+ * dialog. With `features.search: false` no page renders it, so no index is
+ * generated and nothing in `dist/` references Pagefind.
  */
+import { spawnSync } from 'node:child_process';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,8 +47,33 @@ const IGNORED = [
   /<code\b[^>]*>/g,
 ];
 
+const files = await htmlFiles(ROOT);
+let searchPages = 0;
+for (const file of files) {
+  if ((await readFile(file, 'utf8')).includes('id="search-dialog"')) searchPages += 1;
+}
+if (searchPages === 0) {
+  // P2-8: with search off, the components' data-pagefind-* hints are dead
+  // weight. Strip them from opening tags only, so page text that mentions
+  // the attribute (inside <code>, already escaped) is left alone.
+  const HINT = /\s+data-pagefind-[\w-]+(?:="[^"]*")?/g;
+  let stripped = 0;
+  for (const file of files) {
+    const before = await readFile(file, 'utf8');
+    const after = before.replace(/<[a-z][\w-]*\b[^>]*>/gi, (tag) => tag.replace(HINT, ''));
+    if (after !== before) {
+      await writeFile(file, after);
+      stripped += 1;
+    }
+  }
+  console.log(
+    `Pagefind: no page renders the search dialog (features.search is off); skipped, and removed data-pagefind-* hints from ${stripped} page(s).`,
+  );
+  process.exit(0);
+}
+
 let changed = 0;
-for (const file of await htmlFiles(ROOT)) {
+for (const file of files) {
   const before = await readFile(file, 'utf8');
   let after = before;
   for (const pattern of IGNORED) after = after.replace(pattern, ignore);
@@ -55,3 +85,8 @@ for (const file of await htmlFiles(ROOT)) {
 
 console.log(`Pagefind preparation: ignored code in ${changed} HTML file(s).`);
 console.log(`Output: ${relative(process.cwd(), ROOT) || 'dist'}`);
+
+// pagefind's `exports` map hides its CLI entry, so point at the file directly.
+const bin = fileURLToPath(new URL('../node_modules/pagefind/lib/runner/bin.cjs', import.meta.url));
+const result = spawnSync(process.execPath, [bin, '--site', ROOT], { stdio: 'inherit' });
+process.exit(result.status ?? 1);

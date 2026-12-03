@@ -136,6 +136,7 @@ export const ptBr: Dictionary = {
       invalid: 'Informe um e-mail válido.',
     },
     copyright: (year: number, author: string) => `© ${year} ${author} · Licenciado sob MIT.`,
+    socials: 'Links do projeto',
     note: 'Brasa é open-source sob a licença MIT. Feito com Astro, quente por design e intenção.',
   },
   home: {

@@ -13,7 +13,15 @@ interface Props {
 const gradientId = `ember-mark-${crypto.randomUUID().replaceAll('-', '')}`;
 const lang = normalizeLocale(Astro.currentLocale);
 const { markOnly = false, href = localizedPath('/', lang) } = Astro.props;
-const homeLabel = ui(lang).common.homeLabel(brasa.site.name);
+// WCAG 2.5.3 (label in name): the accessible name must contain the visible
+// wordmark. Use the site name when it does ("Brasa" contains "brasa"),
+// otherwise the wordmark itself, so renaming only `site.name` stays valid.
+const wordmark = brasa.logo.text.trim();
+const labelName =
+  markOnly || brasa.site.name.toLowerCase().includes(wordmark.toLowerCase())
+    ? brasa.site.name
+    : wordmark;
+const homeLabel = ui(lang).common.homeLabel(labelName);
 ---
 
 <a href={href} class="group inline-flex items-center gap-2.5 rounded-lg" aria-label={homeLabel}>

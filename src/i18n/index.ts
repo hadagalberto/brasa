@@ -66,6 +66,9 @@ export function switchLocalePath(pathname: string, target: Locale): string {
   let path = pathname;
   if (base && (path === base || path.startsWith(`${base}/`))) path = path.slice(base.length);
   path = path.replace(/^\/pt-br(?=\/|$)/, '');
+  // Error pages only exist as `404.html` (served by the host for unknown
+  // URLs), never as a `/404/` route: switching locale there goes home.
+  if (/^\/?404(\.html|\/)?$/.test(path)) path = '/';
   const clean = path.replace(/^\/+/, '');
   const prefix = target === 'en' ? '/' : `/${target}/`;
   // Trailing slash is preserved here so canonical/hreflang/x-default agree.

@@ -1,5 +1,5 @@
 ---
-import { brasa, featureEnabled, localizedLabel } from '../brasa.config';
+import { brasa, enabledSocials, featureEnabled, localizedLabel } from '../brasa.config';
 import { localizedPath, ui, unlocalizedPath, type Locale } from '../i18n';
 import { withBase } from '../lib/with-base';
 import Logo from './Logo.astro';
@@ -14,6 +14,7 @@ interface Props {
 const { lang } = Astro.props;
 const strings = ui(lang).common;
 const nav = brasa.nav.filter((item) => featureEnabled(item.href));
+const socials = enabledSocials();
 const currentPath = unlocalizedPath(Astro.url.pathname).replace(/\/$/, '') || '/';
 
 const isActive = (href: string): boolean => {
@@ -148,19 +149,22 @@ const isActive = (href: string): boolean => {
 
     <div class="flex items-center justify-between border-t border-line px-6 py-6 sm:px-10">
       <LocaleSwitcher {lang} />
-      <div class="flex items-center gap-1">
-        {brasa.footer.socials.map((social) => (
-          <a
-            href={withBase(social.href)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={social.label}
-            class="inline-flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-(--dur-1) hover:bg-surface hover:text-ink"
-          >
-            <Icon name={social.icon} size={17} />
-          </a>
-        ))}
-      </div>
+      {socials.length > 0 && (
+        <div class="flex items-center gap-1">
+          {socials.map((social) => (
+            <a
+              href={withBase(social.href)}
+              {...(/^https?:/.test(social.href)
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
+              aria-label={social.label}
+              class="inline-flex size-9 items-center justify-center rounded-full text-ink-2 transition-colors duration-(--dur-1) hover:bg-surface hover:text-ink"
+            >
+              <Icon name={social.icon} size={17} />
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   </div>
 </header>
