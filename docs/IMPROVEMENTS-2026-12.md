@@ -28,6 +28,30 @@ Status: **DONE** means every acceptance criterion holds and is tested.
 | **P3-12.4** Three fonts preloaded                                        | DONE    | `tests/theme/layout.spec.ts`: at most two `link[rel=preload][as=font]`. `tests/demo/layout.spec.ts` expected three; corrected to two with a comment naming P3-12.4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **P3-12.5** CI hygiene                                                   | DONE    | `tests/unit/workflows.test.mjs` (read-only `permissions`, `timeout-minutes` ≤ 30 on every job, `concurrency` with `cancel-in-progress`, Dependabot for npm and GitHub Actions). `npm audit`: 0 vulnerabilities. Lighthouse reports are uploaded on every CI run as `lighthouse-reports`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
+## Follow-up review
+
+An independent review of this pass found two more defects in the template
+behaviour. Both are fixed.
+
+| Finding                                                                                                                | Status | Tests                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **R1** (low-medium) `deploy.yml` deployed to Pages on every push to `main`, and every scaffold or fork inherited it    | DONE   | `tests/unit/workflows.test.mjs` › deploy guard: a small evaluator for the GitHub expression subset (case-insensitive `==`, `&&`, `\|\|`) checks the parsed `if:` is true for `hadagalberto/brasa` and false for `acme/site`, `acme/brasa` and `hadagalberto/other`, true with `DEPLOY_PAGES=true` or a manual run, and that `deploy` needs `build`; both READMEs and both Deployment pages name `DEPLOY_PAGES`. |
+| **R2** (minor) After `npm run reset` the kept author profile was still the maintainer's (name, São Paulo, GitHub link) | DONE   | `tests/unit/clean-demo.test.mjs`: the fixture carries the real `hadjunior.json` files; after reset no file under `src/content` contains `hadjunior`, `hadagalberto`, `Hadagalberto` or `São Paulo`, the placeholders match the strict authors schema by hand, and the kept post says `author: your-name`. The `template (reset)` CI job builds the reset site.                                                  |
+
+- **R1.** The guard compares `github.repository_owner` and
+  `github.event.repository.name` separately, so `deploy.yml` still contains no
+  `/brasa` path (the P1-3 test). The demo deploy needs no repository setting.
+  `npm run reset` leaves the workflow in place: reset is optional, and an
+  adopter who wants Pages keeps the file and sets the variable.
+- **R2.** The survivors list and the `--dry` count (15 to 17: the two
+  `hadjunior.json` files are now removed) in `clean-demo.test.mjs` were
+  corrected, each with a comment naming the finding. The demo's own
+  `hadjunior.json` is unchanged, so no visual baseline changes. Out of scope
+  and still true after a reset: `src/brasa.config.ts` (site author, GitHub
+  links) and `src/i18n/*.ts` (team section, legal text) name the maintainer;
+  adopters edit those when they rename the site, as the `template (acme)`
+  scenario does.
+
 ## Bugs found while testing
 
 The new content-agnostic suite and the template scenarios found these;
