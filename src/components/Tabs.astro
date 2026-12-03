@@ -78,22 +78,25 @@ const uid = `tabs-${tabsSequence.toString(36)}`;
   ))}
 </div>
 
-<noscript>
-  <style is:inline>
-    [data-tabs] [role='tablist'] {
+<style>
+  /* Without JavaScript every panel is shown and the tab row hidden. A media
+     query instead of <noscript><style>: <style> is not allowed inside a
+     <noscript> in <body> (P3-12.1 content-model check). */
+  @media (scripting: none) {
+    :global([data-tabs] [role='tablist']) {
       display: none;
     }
 
-    [data-tabs] [role='tabpanel'],
-    [data-tabs] [role='tabpanel'][hidden] {
+    :global([data-tabs] [role='tabpanel']),
+    :global([data-tabs] [role='tabpanel'][hidden]) {
       display: block !important;
     }
 
-    [data-tabs] [role='tabpanel'][hidden] {
+    :global([data-tabs] [role='tabpanel'][hidden]) {
       margin-block-start: 1.25rem;
     }
-  </style>
-</noscript>
+  }
+</style>
 
 <style>
   .tab-button {

@@ -8,7 +8,6 @@ import '@fontsource-variable/geist-mono/index.css';
 import '../styles/global.css';
 
 import frauncesNormal from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
-import frauncesItalic from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2?url';
 import geistNormal from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
 
 import { brasa } from '../brasa.config';
@@ -84,23 +83,33 @@ const strings = ui(lang).common;
         />
       </>
     )}
+    {/* Only the two faces every page paints above the fold are preloaded.
+         Fraunces italic (≈80 KB) styles one highlighted word per heading; it
+         loads with font-display: swap instead of competing with the CSS for
+         first paint (P3-12.4). */}
     <link rel="preload" as="font" type="font/woff2" href={frauncesNormal} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={frauncesItalic} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={geistNormal} crossorigin />
     <ClientRouter />
   </head>
   <body class="flex min-h-dvh flex-col bg-canvas font-sans text-ink">
-    <div
-      data-pagefind-filter={`lang:${lang}`}
-      data-pagefind-meta={`lang:${lang}`}
-      class="hidden"
-      aria-hidden="true"
-    ></div>
+    {brasa.features.search && (
+      <div
+        data-pagefind-filter={`lang:${lang}`}
+        data-pagefind-meta={`lang:${lang}`}
+        class="hidden"
+        aria-hidden="true"
+      />
+    )}
     <a href="#main" class="skip-link">
       {strings.skipLink}
     </a>
     <Header {lang} />
-    <main id="main" tabindex="-1" data-pagefind-body class="relative flex-1">
+    <main
+      id="main"
+      tabindex="-1"
+      data-pagefind-body={brasa.features.search ? '' : undefined}
+      class="relative flex-1"
+    >
       <slot />
     </main>
     <Footer {lang} />
@@ -108,8 +117,9 @@ const strings = ui(lang).common;
     <Analytics />
     <slot name="analytics" />
     <script>
+      // The search island ships with SearchDialog, so a site with
+      // `features.search: false` never downloads it.
       import '../scripts/behaviors';
-      import '../scripts/search';
     </script>
   </body>
 </html>

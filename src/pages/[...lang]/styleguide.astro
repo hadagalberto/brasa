@@ -11,7 +11,7 @@ import type { IconName } from '../../components/Icon.astro';
 import Prose from '../../components/Prose.astro';
 import Section from '../../components/Section.astro';
 import SpotlightCard from '../../components/SpotlightCard.astro';
-import { normalizeLocale, ui } from '../../i18n';
+import { localizedPath, normalizeLocale, ui } from '../../i18n';
 
 export function getStaticPaths() {
   return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
@@ -446,7 +446,7 @@ export const brasa = {
         <Card class="p-6">
           <p class="text-body-lg text-ink-2 text-pretty">{s.a11y.selectionBody}</p>
         </Card>
-        <Card class="flex items-center gap-3 p-6">
+        <Card class="flex flex-wrap items-center gap-3 p-6">
           <Button size="sm">{s.a11y.tabToMe}</Button>
           <Button size="sm" variant="secondary">
             {s.a11y.thenMe}
@@ -492,7 +492,11 @@ export const brasa = {
               <Button size="lg" iconStart="flame">
                 {s.components.button.large}
               </Button>
-              <Button href="/styleguide" variant="secondary" icon="arrow-up-right">
+              <Button
+                href={localizedPath('/styleguide', lang)}
+                variant="secondary"
+                icon="arrow-up-right"
+              >
                 {s.components.button.asAnchor}
               </Button>
             </div>

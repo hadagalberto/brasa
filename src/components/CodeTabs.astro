@@ -78,18 +78,21 @@ const uid = `code-tabs-${codeTabsSequence.toString(36)}`;
   ))}
 </div>
 
-<noscript>
-  <style is:inline>
-    [data-code-tabs] [role='tablist'] {
+<style>
+  /* Without JavaScript every panel is shown and the tab row hidden. A media
+     query instead of <noscript><style>: <style> is not allowed inside a
+     <noscript> in <body> (P3-12.1 content-model check). */
+  @media (scripting: none) {
+    :global([data-code-tabs] [role='tablist']) {
       display: none;
     }
 
-    [data-code-tabs] [role='tabpanel'],
-    [data-code-tabs] [role='tabpanel'][hidden] {
+    :global([data-code-tabs] [role='tabpanel']),
+    :global([data-code-tabs] [role='tabpanel'][hidden]) {
       display: block !important;
     }
-  </style>
-</noscript>
+  }
+</style>
 
 <script>
   document.addEventListener('astro:page-load', () => {

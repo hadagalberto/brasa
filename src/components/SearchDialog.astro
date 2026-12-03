@@ -85,6 +85,10 @@ const clientStrings = {
   </div>
 </dialog>
 
+<script>
+  import '../scripts/search';
+</script>
+
 <style>
   /* eslint-disable astro/no-unused-css-selector -- open is applied by showModal() */
   .search-dialog {
@@ -346,7 +350,7 @@ const clientStrings = {
 
   :global(.search-result-excerpt mark) {
     border-radius: 3px;
-    background-color: color-mix(in oklab, var(--ember-400) 34%, transparent);
+    background-color: color-mix(in oklab, var(--color-ember-400) 34%, transparent);
     color: var(--ink);
     padding-inline: 0.15em;
   }

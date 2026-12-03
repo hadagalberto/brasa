@@ -241,7 +241,7 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--ember-500) 38%, transparent);
+    background: color-mix(in oklab, var(--color-ember-500) 38%, transparent);
     color: var(--ink);
   }
 
@@ -517,7 +517,7 @@ html[data-capture] :is(.reveal, [data-reveal]) {
   }
 
   .prose blockquote {
-    border-inline-start: 2px solid var(--ember-500);
+    border-inline-start: 2px solid var(--color-ember-500);
     padding-inline-start: 1.25rem;
     font-family: var(--font-display);
     font-style: italic;
