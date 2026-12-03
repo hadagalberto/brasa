@@ -15,28 +15,37 @@
     "blog"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/verify-mdx.mjs && astro build && node scripts/prepare-pagefind.mjs && pagefind --site dist",
+    "build": "node scripts/verify-mdx.mjs && astro build && node scripts/prepare-pagefind.mjs",
     "verify:mdx": "node scripts/verify-mdx.mjs",
     "prepare:pagefind": "node scripts/prepare-pagefind.mjs",
+    "check:engines": "node scripts/check-engines.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "playwright test",
+    "test": "playwright test && playwright test -c playwright.visual.config.ts --pass-with-no-tests",
+    "test:theme": "playwright test tests/theme && npm run test:links",
+    "test:unit": "node --test tests/unit/crawler.test.mjs tests/unit/base-links.test.mjs tests/unit/site-url.test.mjs tests/unit/check-engines.test.mjs tests/unit/workflows.test.mjs tests/unit/css-vars.test.mjs tests/unit/locale-schema.test.mjs tests/unit/clean-demo.test.mjs tests/unit/verify-mdx.test.mjs",
+    "test:links": "node --test tests/unit/dist-links.test.mjs tests/unit/dist-og.test.mjs tests/unit/dist-sitemap.test.mjs tests/unit/dist-content.test.mjs tests/unit/dist-markup.test.mjs",
+    "test:build": "node --test --test-concurrency=1 tests/build/site-url.build.test.mjs tests/build/content-fixtures.build.test.mjs",
     "test:ui": "playwright test --ui",
     "test:report": "playwright show-report",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts",
     "lhci": "npm run lhci:mobile && npm run lhci:desktop",
     "lhci:mobile": "node scripts/lighthouse.mjs --mobile",
     "lhci:desktop": "node scripts/lighthouse.mjs --desktop",
-    "og": "node scripts/generate-og.mjs"
+    "og": "node scripts/generate-og.mjs",
+    "reset": "node scripts/clean-demo.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/mdx": "^8.1.6",
+    "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
@@ -44,6 +53,7 @@
     "astro": "^7.4.13",
     "astro-expressive-code": "^0.44.4",
     "expressive-code": "^0.44.4",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
@@ -57,13 +67,16 @@
     "eslint": "^10.15.0",
     "eslint-plugin-astro": "^3.2.1",
     "globals": "^17.14.0",
+    "html-validate": "^11.25.0",
     "pagefind": "^1.6.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "satori": "^0.63.2",
+    "satori": "^0.64.3",
+    "satteri": "^0.11.7",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.73.0",
-    "wawoff2": "^2.0.1"
+    "wawoff2": "^2.0.1",
+    "yaml": "^2.9.1"
   }
 }
