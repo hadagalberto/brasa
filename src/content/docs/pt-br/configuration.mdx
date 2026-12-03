@@ -58,7 +58,7 @@ A ordem do array é a ordem visual tanto na navegação desktop quanto na folha 
 
 ### Rodapé e newsletter
 
-`footer.columns` é uma lista de grupos de links com título. O site de referência usa quatro; a grade é `1.25fr repeat(3, 1fr)` a partir da largura média, então uma quinta coluna quebra a linha em vez de comprimir. `footer.socials` usa um nome de ícone do conjunto inline `Icon`: `github`, `x`, `discord`, `rss` ou `mail`.
+`footer.columns` é uma lista de grupos de links com título. O site de referência usa quatro. A partir da largura média, a grade tem uma trilha por coluna, então duas, quatro ou cinco colunas dividem uma linha; em telas largas o bloco da marca ganha uma trilha `1.25fr` ao lado delas. Uma coluna cujos links apontam todos para um recurso desligado é omitida. `footer.socials` usa um nome de ícone do conjunto inline `Icon`: `github`, `x`, `discord`, `rss` ou `mail`. Só GitHub e RSS vêm listados; adicione os outros com as suas próprias URLs.
 
 O formulário de newsletter é intencionalmente estático. Defina `newsletter.action` com seu endpoint (Formspree, Buttondown, sua própria rota) e o formulário envia para lá; deixe vazio e ele envia para a página atual. Nenhum rastreamento é adicionado pelo tema.
 

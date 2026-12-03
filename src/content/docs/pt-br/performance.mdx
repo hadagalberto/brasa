@@ -29,7 +29,7 @@ Não há runtime de ilhas React, nem framework de roteamento no cliente, nem bus
 
 ## Orçamento de JavaScript
 
-`tests/e2e/budget.spec.ts` coleta todos os scripts externos e inline de uma página, compacta o código com gzip e falha acima de 20 KB. O módulo de comportamento do tema é pequeno porque usa delegação de eventos: um listener por tipo de evento, nenhum handler por elemento.
+`tests/theme/behaviour.spec.ts` coleta todos os scripts externos e inline de cada tipo de página, compacta o código com gzip e falha acima de 20 KB. O módulo de comportamento do tema é pequeno porque usa delegação de eventos: um listener por tipo de evento, nenhum handler por elemento.
 
 <Tabs
   label="O que é entregue"

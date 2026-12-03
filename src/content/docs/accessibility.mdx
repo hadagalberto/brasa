@@ -96,5 +96,5 @@ npm test
 ```
 
 <Callout variant="tip" title="Extending the suite">
-When you add a route, add it to `routes` in `tests/e2e/helpers.ts`. That single edit puts it through axe in both themes, link crawling, SEO head checks, the JS budget and screenshot capture.
+There is no route list to maintain. The theme suite in `tests/theme/` reads the routes from the build (`tests/support/routes.ts`), so a new page goes through axe in both themes, the overflow checks at 375 and 1440 px and the JavaScript budget as soon as it is built. `npm run test:links` then crawls every link and fragment in the built site.
 </Callout>

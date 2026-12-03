@@ -97,5 +97,5 @@ npm test
 ```
 
 <Callout variant="tip" title="Estendendo a suíte">
-Ao adicionar uma rota, adicione-a a `routes` em `tests/e2e/helpers.ts`. Essa única alteração a submete ao axe em ambos os temas, ao rastreamento de links, às verificações de SEO no head, ao orçamento de JS e à captura de tela.
+Não há lista de rotas para manter. A suíte do tema em `tests/theme/` lê as rotas do build (`tests/support/routes.ts`), então uma página nova passa pelo axe nos dois temas, pelas verificações de overflow a 375 e 1440 px e pelo orçamento de JavaScript assim que é gerada. Depois, `npm run test:links` rastreia todos os links e âncoras do site gerado.
 </Callout>

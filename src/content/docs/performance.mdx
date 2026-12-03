@@ -28,7 +28,7 @@ There is no React island runtime, no client-side router framework and no data fe
 
 ## JavaScript budget
 
-`tests/e2e/budget.spec.ts` collects every external and inline script on a page, gzips the source and fails above 20 KB. The theme's own behavior module is small because it uses event delegation: one listener per event type, no per-element handlers.
+`tests/theme/behaviour.spec.ts` collects every external and inline script on each page shape, gzips the source and fails above 20 KB. The theme's own behavior module is small because it uses event delegation: one listener per event type, no per-element handlers.
 
 <Tabs
   label="What ships"

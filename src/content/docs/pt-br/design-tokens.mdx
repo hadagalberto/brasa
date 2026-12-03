@@ -143,4 +143,4 @@ Para reestilizar uma única subárvore (o styleguide faz isso para mostrar ambos
 }
 ```
 
-Após qualquer mudança de paleta, execute `npm run check`, `npm run build` e `npm test`. A suíte axe audita ambos os temas em toda rota, e a suíte de capturas grava novas imagens em `docs/screenshots/` para você inspecionar o resultado.
+Após qualquer mudança de paleta, execute `npm run check`, `npm run build` e `npm test`. A suíte axe audita os dois temas em todo tipo de página. No CI, a suíte visual compara cinco páginas com referências Linux revisadas, então uma mudança de paleta a faz falhar de propósito: rode o workflow Visual baselines, olhe cada imagem nova e depois faça o commit.

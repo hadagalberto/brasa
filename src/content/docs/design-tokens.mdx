@@ -142,4 +142,4 @@ To re-theme a single subtree (the styleguide does this to show both themes at on
 }
 ```
 
-After any palette change, run `npm run check`, `npm run build` and `npm test`. The axe suite audits both themes on every route, and the screenshot suite writes fresh captures to `docs/screenshots/` so you can inspect the result.
+After any palette change, run `npm run check`, `npm run build` and `npm test`. The axe suite audits both themes on every page shape. In CI the visual suite compares five pages against reviewed Linux baselines, so a palette change fails it on purpose: run the Visual baselines workflow, look at every new image, then commit them.

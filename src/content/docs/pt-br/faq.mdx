@@ -100,7 +100,7 @@ As perguntas que surgem com mais frequência após o primeiro deploy, respondida
   items={[
     {
       q: 'Qual versão do Node preciso usar?',
-      a: 'Node 20 ou mais recente; a CI usa Node 22. Fixe a mesma versão nas configurações do seu host.',
+      a: 'Node 22.23.4 ou mais recente (o mínimo que o Astro 7 suporta); a CI testa Node 22 e 24. Fixe a mesma versão nas configurações do seu host.',
     },
     {
       q: 'Por que PAGES_BASE_PATH é separado de SITE_URL?',
@@ -131,7 +131,7 @@ As perguntas que surgem com mais frequência após o primeiro deploy, respondida
     },
     {
       q: 'O que as capturas de tela cobrem?',
-      a: 'O Playwright captura todas as rotas de cada tipo de página a 375 e 1440 px nos dois temas, em docs/screenshots/. São capturas de referência, regeneradas por npm test.',
+      a: 'No CI, o Playwright compara cinco páginas a 375 e 1440 px nos dois temas com referências Linux revisadas em tests/__screenshots__/, sem tolerância. As imagens do README são outra coisa: npm run screenshots grava seis arquivos WebP em .github/assets/.',
     },
     {
       q: 'O tema respeita a preferência por movimento reduzido?',

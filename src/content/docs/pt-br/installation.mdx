@@ -15,7 +15,7 @@ Brasa é um tema Astro: você recebe o código-fonte, não uma dependência trav
 
 ## Requisitos
 
-- **Node.js 20 ou mais recente.** A CI usa Node 22; o build não usa nenhuma API exclusiva do Node mais nova que a 20.
+- **Node.js 22.23.4 ou mais recente.** É o mínimo que o Astro 7 suporta, e o `engines` do `package.json` diz o mesmo. O `.nvmrc` fixa o Node 22; a CI testa Node 22 e 24.
 - **npm.** O lockfile está versionado, então `npm ci` é a instalação reproduzível na CI e localmente.
 - **Um editor com suporte a Astro** é opcional, mas recomendado — as content collections são tipadas.
 
@@ -74,21 +74,20 @@ O template traz a landing page, preços, blog, documentação, os esqueletos do 
         { name: 'authors/', note: 'perfis em JSON' },
       ] },
       { name: 'layouts/', note: 'BaseLayout, DocsLayout' },
-      { name: 'pages/', note: 'rotas e endpoints de OG' },
+      { name: 'pages/', note: 'rotas, imagens OG, robots.txt' },
       { name: 'scripts/', note: 'ilhas em TS puro' },
       { name: 'styles/global.css', note: 'tokens OKLCH' },
     ] },
     { name: 'public/', children: [
       { name: 'favicon.svg' },
       { name: 'og.png', note: 'card social padrão' },
-      { name: 'robots.txt' },
     ] },
     { name: 'scripts/', note: 'auxiliares de build' },
-    { name: 'tests/e2e/', note: 'Playwright + axe' },
+    { name: 'tests/', note: 'suítes theme, demo, unit e build' },
   ]}
 />
 
-A saída em `dist/` é gerada; `docs/screenshots/` guarda as capturas de referência. Nenhum dos dois deve ser editado manualmente.
+A saída em `dist/` é gerada; não a edite manualmente.
 
 ## Scripts que vale conhecer
 

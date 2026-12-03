@@ -57,7 +57,7 @@ The array order is the visual order in both the desktop nav and the full-screen 
 
 ### Footer and newsletter
 
-`footer.columns` is a list of titled link groups. The reference site uses four; the grid is `1.25fr repeat(3, 1fr)` from medium width up, so a fifth column wraps rather than squeezes. `footer.socials` uses an icon name from the inline `Icon` set: `github`, `x`, `discord`, `rss` or `mail`.
+`footer.columns` is a list of titled link groups. The reference site uses four. From medium width up the grid has one track per column, so two, four or five columns share one row; on wide screens the brand block gets a `1.25fr` track beside them. A column whose links all point at a disabled feature is left out. `footer.socials` uses an icon name from the inline `Icon` set: `github`, `x`, `discord`, `rss` or `mail`. Only GitHub and RSS are listed by default; add the others with your own URLs.
 
 The newsletter form is intentionally static. Set `newsletter.action` to your endpoint (Formspree, Buttondown, your own route) and the form posts there; leave it empty and it submits to the current page. No tracking is added by the theme.
 

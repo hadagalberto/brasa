@@ -19,8 +19,8 @@ O conteúdo fica em `src/content/` e é validado por schemas Zod em `src/content
     {
       name: 'src/content/',
       children: [
-        { name: 'blog/', note: 'um .mdx por artigo', highlight: true },
-        { name: 'docs/', note: 'um .mdx por página do manual' },
+        { name: 'blog/', note: 'um .md ou .mdx por artigo', highlight: true },
+        { name: 'docs/', note: 'um .md ou .mdx por página do manual' },
         { name: 'authors/', note: 'um .json por autor' },
       ],
     },
@@ -51,6 +51,10 @@ The first paragraph starts here — after the closing delimiter.
 ```
 
 `author` deve corresponder a um `id` em `src/content/authors/`. `tags` se tornam páginas `/blog/tags/<slug>` automaticamente; o slugifier converte para minúsculas, remove acentos e transforma sequências de não alfanuméricos em um único hífen. `featured` renderiza o post como card de destaque na primeira página do blog. `draft: true` o remove de todas as rotas e feeds.
+
+Dois campos opcionais adicionam uma imagem de capa. `cover` é um caminho relativo ao post (por exemplo `./capa-do-post.jpg`) e `coverAlt` a descreve; o build falha se `cover` vier sem `coverAlt`. A imagem é redimensionada para WebP responsivo, aparece no post e no card, e é recortada em 1200×630 para o card social no lugar do gerado.
+
+Arquivos `.md` simples funcionam nas duas coleções quando a página não precisa de componentes. `lang` usa o idioma padrão por omissão e aceita qualquer código de `brasa.locales`. Um post ou página de docs que existe em um idioma só não é problema: o seletor de idioma aponta para o índice do blog ou dos docs daquele idioma, e nenhum `hreflang` aponta para a página ausente.
 
 ### Frontmatter de docs
 
@@ -185,6 +189,6 @@ Adicionar um post ou uma página de docs também atualiza coisas que você não 
 - **Imagens OG** — `/og/blog/<id>.png` e `/og/docs/<id>.png`, renderizadas no build com as fontes do tema.
 - **Índice do Pagefind** — gerado em `dist/pagefind/` depois que o Astro termina o build; toda região `data-pagefind-body` é indexada.
 - **Links anterior/próximo** — a ordem achatada do manual de docs.
-- **Capturas deste site** — `npm test` grava novas capturas para as rotas listadas em `tests/e2e/helpers.ts`.
+- **Sitemap e robots.txt** — `sitemap-index.xml` lista todas as páginas menos a 404, com alternativas `hreflang`; `robots.txt` aponta para ele com uma URL absoluta que inclui o caminho base.
 
-Se você adicionar um novo _tipo_ de página em vez de uma nova entrada, adicione sua rota a `routes` nesse arquivo auxiliar para que os testes de rastreamento de links, axe, layout, orçamento e capturas cubram tudo.
+Novos _tipos_ de página também não precisam de registro: a suíte do tema em `tests/theme/` e o rastreador de links leem as rotas do build.

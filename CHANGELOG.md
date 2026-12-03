@@ -8,6 +8,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 2026-12 improvement pass
+
+See [docs/IMPROVEMENTS-2026-12.md](docs/IMPROVEMENTS-2026-12.md) for the item-by-item status and tests.
+
+#### Fixed
+
+- Root-relative links in Markdown/MDX, blog breadcrumbs, the home styleguide CTA and the 404 locale switcher now carry the deploy base path (P1-1).
+- English docs pages pointed `og:image` at `*-en.png` files that were never generated (P1-2).
+- `SITE_URL` no longer defaults to the author's domain: the build uses `SITE_URL`, then the host's own variable (Vercel, Netlify, Cloudflare Pages), then `https://example.com` with a warning. The deploy workflow reads base path and URL from `actions/configure-pages` instead of hardcoding `/brasa` (P1-3).
+- `engines.node` and every doc now say Node 22.23.4 or newer, the minimum Astro 7 supports (P1-4).
+- The footer no longer links to an unrelated Discord server; only GitHub and RSS ship by default. Demo author profiles now link only to the maintainer's GitHub account: the X link and the fictional authors' GitHub links pointed at accounts the project could not verify (P1-5).
+- The Deployment docs render four real code blocks per locale again; `verify:mdx` rejects fences reflowed onto one line (P2-6).
+- The footer grid adapts to any number of link columns (P2-7).
+- Turning off blog, docs, changelog or search leaves no link, button or script behind (P2-8).
+- Posts, docs, tag, author and archive pages that exist in one locale only no longer link to a 404 from the locale switcher or hreflang.
+- The blog and tags indexes no longer render an empty list when there is one post or none.
+- The logo link's accessible name contains its visible wordmark after a site rename (WCAG 2.5.3).
+- Selection, blockquote, callout and search-highlight colours used undefined `--ember-*` variables and never painted.
+- The pt-BR styleguide overflowed at 375 px; the button row now wraps.
+- Breadcrumb separators sit inside the `<li>`; the newsletter input has a 2 px focus ring; internal 404 links use a plain arrow; only two fonts are preloaded; the no-JS tab fallback no longer puts `<style>` inside `<noscript>` in the body (P3-12).
+
+#### Added
+
+- `@astrojs/sitemap` with hreflang alternates and a generated `robots.txt` with an absolute, base-aware `Sitemap:` line (P2-10).
+- Plain `.md` posts and docs, an optional `cover` image with required `coverAlt` (responsive WebP via `astro:assets`, also used as the social card), and a `lang` schema derived from `brasa.locales` (P2-10).
+- Visual regression against Linux baselines for five pages × two widths × two themes, with a manual baseline workflow that also proves stability and sensitivity (P2-9).
+- `npm run reset`, `npm run screenshots`, `npm run test:theme`, `test:unit`, `test:links`, `test:build` and `check:engines`.
+- Built-site checks: link and fragment crawler over HTML, XML and JSON; OG image sizes; sitemap; HTML content model (html-validate).
+- CI: Node 24, a minimal-config job, a build-tests job, three template scenarios (rename + trim, `npm run reset`, five footer columns), a clean-tree check, Lighthouse reports as an artifact, read-only permissions, timeouts and cancel-in-progress. Dependabot for npm and GitHub Actions.
+
+#### Changed
+
+- Tests are split into `tests/theme` (any content), `tests/demo` (this site's copy), `tests/unit` and `tests/build`.
+- README images are six WebP files in `.github/assets/` (under 60 KB each).
+- `satori` 0.64 and `npm audit fix`: `npm audit` reports 0 vulnerabilities.
+
+#### Removed
+
+- `docs/screenshots/` (165 PNGs, 115 MB) and the capture-only visual spec that rewrote them on every `npm test`.
+
 ### Added
 
 - Full visual review at 375 / 768 / 1440 px in dark and light themes, with

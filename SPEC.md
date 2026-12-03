@@ -79,6 +79,7 @@ fonts, features toggles (blog/docs/changelog/search), base path. Changing the ac
 - axe: 0 violations on every route in both themes. Keyboard-only navigation works everywhere (skip link, focus traps in dialogs).
 - Lighthouse CI assertions ≥ 0.98 all categories (desktop and mobile presets). CLS < 0.02. Total JS per page < 20 KB gzipped (assert in a test).
 - Visual check: Playwright screenshots of every page type at 375, 768, 1440 widths in both themes saved to `docs/screenshots/` and used in README.
+  _Superseded in 2026-12 (P2-9): the capture script never asserted and grew the repository by 116 MB. Visual regression now compares five pages against Linux baselines in `tests/__screenshots__/`, and the README uses six WebP images from `npm run screenshots`._
 - README.md (English) + README.pt-BR.md: hero screenshot, feature list, quick start (`npm create astro@latest -- --template hadagalberto/brasa`), configuration, deployment
   (GitHub Pages, Vercel, Netlify, Cloudflare Pages), credits for fonts/libraries with licenses. CHANGELOG.md, CONTRIBUTING.md, LICENSE.
 

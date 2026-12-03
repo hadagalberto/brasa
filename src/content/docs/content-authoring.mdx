@@ -18,8 +18,8 @@ Content lives in `src/content/` and is validated by Zod schemas in `src/content.
     {
       name: 'src/content/',
       children: [
-        { name: 'blog/', note: 'one .mdx per essay', highlight: true },
-        { name: 'docs/', note: 'one .mdx per manual page' },
+        { name: 'blog/', note: 'one .md or .mdx per essay', highlight: true },
+        { name: 'docs/', note: 'one .md or .mdx per manual page' },
         { name: 'authors/', note: 'one .json per author' },
       ],
     },
@@ -50,6 +50,10 @@ The first paragraph starts here — after the closing delimiter.
 ```
 
 `author` must match an `id` in `src/content/authors/`. `tags` become `/blog/tags/<slug>` pages automatically; the slugifier lowercases, strips accents and turns runs of non-alphanumerics into single hyphens. `featured` renders the post as the hero card on the first blog page. `draft: true` removes it from every route and feed.
+
+Two optional fields add a cover image. `cover` is a path relative to the post (for example `./my-post-cover.jpg`) and `coverAlt` describes it; the build fails if `cover` is set without `coverAlt`. The image is resized to responsive WebP, shown on the post and its card, and cropped to 1200×630 for the social card in place of the generated one.
+
+Plain `.md` files work in both collections when a page needs no components. `lang` defaults to the default locale and accepts any code in `brasa.locales`. A post or doc page that exists in one locale only is fine: its locale switcher links to that locale's blog or docs index, and no `hreflang` alternate points at the missing page.
 
 ### Docs frontmatter
 
@@ -185,6 +189,6 @@ Adding a post or doc page also updates things you do not edit by hand:
 - **OG images** — `/og/blog/<id>.png` and `/og/docs/<id>.png`, rendered at build time with the theme fonts.
 - **Pagefind index** — generated into `dist/pagefind/` after Astro finishes the build; every `data-pagefind-body` region is indexed.
 - **Prev/next links** — the docs manual's flattened order.
-- **This site's screenshots** — `npm test` writes fresh captures for the routes listed in `tests/e2e/helpers.ts`.
+- **Sitemap and robots.txt** — `sitemap-index.xml` lists every page except the 404, with `hreflang` alternates; `robots.txt` points at it with an absolute URL that includes the base path.
 
-If you add a new page _type_ rather than a new entry, add its route to `routes` in that helper file so link crawling, axe, layout, budget and screenshot tests all cover it.
+New page _types_ need no registration either: the theme suite in `tests/theme/` and the link crawler read the routes from the build.
