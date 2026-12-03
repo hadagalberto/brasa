@@ -1,6 +1,6 @@
-import { expect, sitePath, test } from './base';
+import { expect, sitePath, test } from '../support/base';
 
-import { toggleTheme } from './helpers';
+import { toggleTheme } from '../support/helpers';
 
 test('applies the stored theme before first paint (no flash)', async ({ page }) => {
   // Toggle once, then reload: the inline head script must reapply immediately.
@@ -42,8 +42,18 @@ test('the toggle persists and survives client-side navigation', async ({ page })
   await expect(page.locator('html')).toHaveAttribute('data-theme', flipped);
 
   // Soft navigation via the header nav (View Transitions keep the theme).
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Docs' }).click();
-  await expect(page.locator('h1')).toContainText('yours');
+  // Any configured nav link will do: the demo's Docs link may be disabled
+  // (the copy-specific version lives in tests/demo/theme-persistence.spec.ts).
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  const trim = (path: string) => path.replace(/(.)\/$/, '$1');
+  const here = trim(new URL(page.url()).pathname);
+  const hrefs = await nav
+    .getByRole('link')
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+  const target = hrefs.find((href) => href.startsWith('/') && trim(href) !== here);
+  expect(target, 'the main nav needs a link to another page').toBeTruthy();
+  await nav.locator(`a[href="${target}"]`).first().click();
+  await expect(page).toHaveURL((url) => trim(url.pathname) === trim(target!));
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(flipped);
 
   const stored = await page.evaluate(() => localStorage.getItem('brasa:theme'));

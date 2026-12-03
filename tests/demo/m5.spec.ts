@@ -1,4 +1,4 @@
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
 /** Milestone 5: secondary pages, localized routing and interactive pricing. */
 

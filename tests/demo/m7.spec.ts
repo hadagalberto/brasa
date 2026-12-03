@@ -1,4 +1,4 @@
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
 /** Milestone 7: documentation, feeds, metadata and index hygiene. */
 test.describe('final polish', () => {

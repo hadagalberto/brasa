@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
-import { setTheme, themes } from './helpers';
+import { setTheme, themes } from '../support/helpers';
 
 /**
  * Milestone 6 quality regressions.

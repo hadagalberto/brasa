@@ -6,7 +6,7 @@ test-results/
 coverage/
 .lighthouseci/
 package-lock.json
-docs/screenshots/
+.github/assets/
 public/fonts/
 
 # MDX embeds fenced code inside JSX fragments; Prettier's MDX parser mangles

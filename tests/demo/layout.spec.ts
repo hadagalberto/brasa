@@ -1,6 +1,6 @@
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
-import { expectNoHorizontalOverflow, routes, themes } from './helpers';
+import { expectNoHorizontalOverflow, routes, themes } from '../support/helpers';
 
 const viewports = [375, 768, 1440] as const;
 
@@ -45,7 +45,10 @@ test.describe('layout invariants (the visual contract)', () => {
     const preloads = await page
       .locator('link[rel="preload"][as="font"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
-    expect(preloads.length).toBe(3);
+    // P3-12.4: Fraunces normal + Geist only. The italic face (one word per
+    // heading) no longer competes with the CSS for first paint, so the old
+    // expectation of three preloads encoded the problem the plan fixes.
+    expect(preloads.length).toBe(2);
     expect(preloads.every((href) => href.includes('.woff2'))).toBe(true);
     for (const href of preloads) {
       const response = await page.request.get(href);

@@ -1,4 +1,4 @@
-import { expect, sitePath, test } from './base';
+import { expect, sitePath, test } from '../support/base';
 
 /**
  * The blog is a product surface of its own: curation, archives, taxonomies,

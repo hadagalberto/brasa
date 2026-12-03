@@ -1,4 +1,4 @@
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
 /**
  * Home-page behavior: the product mock, code tabs, count-up metrics,

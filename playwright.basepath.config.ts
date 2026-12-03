@@ -3,7 +3,7 @@
  * with a deploy subpath. The default config serves `/`; this one serves
  * `/brasa`, the real GitHub Pages project-page path. Sharing the testDir is
  * intentional: a test can only be considered green if it is green in both
- * places. `tests/e2e/base.ts` rewrites every navigation to include the path.
+ * places. `tests/support/base.ts` rewrites every navigation to include the path.
  */
 import { defineConfig, devices } from '@playwright/test';
 
@@ -15,7 +15,12 @@ const BASE_PATH = '/brasa';
 process.env.PAGES_BASE_PATH ??= BASE_PATH;
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  // tests/theme: invariants that hold for any content (read brasa.config.ts
+  // and the build). tests/demo: assertions about the demo site's own copy.
+  testDir: './tests',
+  testMatch: ['theme/**/*.spec.ts', 'demo/**/*.spec.ts'],
+  // Pixel comparison is Linux-only and runs from playwright.visual.config.ts.
+  testIgnore: ['demo/visual.spec.ts'],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

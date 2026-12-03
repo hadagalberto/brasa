@@ -1,6 +1,6 @@
-import { expect, sitePath, test } from './base';
+import { expect, sitePath, test } from '../support/base';
 
-import { routes } from './helpers';
+import { routes } from '../support/helpers';
 
 test.beforeEach(async ({ page }) => {
   // Fail the test on any console error or uncaught exception.

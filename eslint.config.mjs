@@ -16,7 +16,7 @@ export default tseslint.config(
       '.lighthouseci/**',
       'tmp/**',
       'public/**',
-      'docs/screenshots/**',
+      '.github/assets/**',
     ],
   },
   js.configs.recommended,
@@ -31,7 +31,13 @@ export default tseslint.config(
   },
   {
     // Node-side tooling (build scripts, test runner config).
-    files: ['scripts/**/*.mjs', 'tests/**/*.ts', 'playwright.config.ts', '*.config.*'],
+    files: [
+      'scripts/**/*.mjs',
+      'src/lib/*.mjs',
+      'tests/**/*.{ts,mjs}',
+      'playwright*.config.ts',
+      '*.config.*',
+    ],
     languageOptions: {
       globals: { ...globals.node },
     },

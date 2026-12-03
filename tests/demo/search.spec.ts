@@ -1,4 +1,4 @@
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
 /** Pagefind search dialog: shortcuts, lazy index, keyboard navigation and focus. */
 

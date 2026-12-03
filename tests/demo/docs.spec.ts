@@ -1,4 +1,4 @@
-import { expect, sitePath, test } from './base';
+import { expect, sitePath, test } from '../support/base';
 
 /** Docs manual: sidebar, TOC, breadcrumbs, prev/next, edit link and MDX components. */
 

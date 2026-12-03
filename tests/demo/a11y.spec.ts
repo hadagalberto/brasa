@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
-import { routes, setTheme, themes } from './helpers';
+import { routes, setTheme, themes } from '../support/helpers';
 
 const allRoutes = [...routes, '/definitely-a-broken-url'] as const;
 

@@ -1,4 +1,4 @@
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
 test.use({ viewport: { width: 375, height: 720 } });
 

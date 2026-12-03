@@ -3,6 +3,7 @@ dist/
 .astro/
 test-results/
 playwright-report/
+playwright-report-*/
 .lighthouseci/
 coverage/
 tmp/
@@ -12,3 +13,7 @@ tmp/
 .env.*
 !.env.example
 opencode.json
+
+# Visual baselines are Linux-only; local experiments on other OSes stay local.
+tests/**/__screenshots__/**/*-win32.png
+tests/**/__screenshots__/**/*-darwin.png

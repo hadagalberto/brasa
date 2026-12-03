@@ -9,8 +9,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { expect, sitePath, test } from './base';
-import { routes } from './helpers';
+import { expect, sitePath, test } from '../support/base';
+import { routes } from '../support/helpers';
 import { withBase } from '../../src/lib/with-base';
 
 /** Deploy base path selected by the running project (`''` for the root build). */

@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib';
-import { expect, test } from './base';
+import { expect, test } from '../support/base';
 
-import { routes } from './helpers';
+import { routes } from '../support/helpers';
 
 const BUDGET_BYTES = 20 * 1024;
 
