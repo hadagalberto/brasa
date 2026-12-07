@@ -6,13 +6,13 @@ import Container from '../../components/Container.astro';
 import Icon from '../../components/Icon.astro';
 import { getReleases } from '../../lib/changelog';
 import { formatDate } from '../../lib/posts';
-import { localizedPath, normalizeLocale, ui } from '../../i18n';
+import { localeParams, localizedPath, normalizeLocale, ui } from '../../i18n';
 import { brasa, featureEnabled } from '../../brasa.config';
 import { withBase } from '../../lib/with-base';
 
 export function getStaticPaths() {
   if (!brasa.features.changelog) return [];
-  return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
+  return localeParams();
 }
 
 const lang = normalizeLocale(Astro.currentLocale);

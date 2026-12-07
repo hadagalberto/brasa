@@ -154,11 +154,16 @@ test.describe('search dialog', () => {
   test('search from the mobile sheet closes the menu', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 720 });
     await page.goto('/');
-    await page.locator('[data-menu-toggle]').first().click();
+    const toggle = page.locator('[data-menu-toggle]').first();
+    await toggle.click();
     await expect(page.locator('[data-menu]')).toBeVisible();
 
     await page.locator('[data-menu] [data-search-open]').click();
     await expect(page.locator('[data-menu]')).toBeHidden();
     await expect(page.locator(dialogSelector)).toHaveAttribute('open', '');
+    // https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/#keyboardinteraction
+    // The opener is inside a closed sheet, so return to its visible control.
+    await page.keyboard.press('Escape');
+    await expect(toggle).toBeFocused();
   });
 });

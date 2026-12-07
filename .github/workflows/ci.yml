@@ -2,8 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 # Read-only token: CI never writes to the repository.
 permissions:
@@ -15,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  ASTRO_TELEMETRY_DISABLED: '1'
   # Every build gets an explicit origin, as a real deployment would.
   SITE_URL: https://example.com
 
@@ -33,10 +34,10 @@ jobs:
             node: 24
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -104,17 +105,18 @@ jobs:
       # Lighthouse is an audit, not a portability gate: run it once on Linux
       # with the same wrapper used locally so CI and developers agree.
       - name: Lighthouse CI (mobile preset)
+        id: lighthouse-mobile
         if: runner.os == 'Linux' && matrix.node == 22
         run: npm run lhci:mobile
 
       - name: Lighthouse CI (desktop preset)
-        if: runner.os == 'Linux' && matrix.node == 22
+        if: ${{ !cancelled() && (steps.lighthouse-mobile.outcome == 'success' || steps.lighthouse-mobile.outcome == 'failure') }}
         run: npm run lhci:desktop
 
       # Published on every run so the README's Lighthouse claim is checkable.
       - name: Upload Lighthouse reports
         if: always() && runner.os == 'Linux' && matrix.node == 22
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-reports
           path: .lighthouseci/
@@ -123,7 +125,7 @@ jobs:
 
       - name: Upload test artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ matrix.os }}-node${{ matrix.node }}
           # The visual report holds the expected/actual/diff images.
@@ -144,10 +146,10 @@ jobs:
       SITE_URL: https://hadagalberto.github.io/brasa
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -171,7 +173,7 @@ jobs:
 
       - name: Upload base-path artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-basepath
           path: playwright-report-basepath/
@@ -188,10 +190,10 @@ jobs:
       BRASA_SOCIALS: none
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -218,10 +220,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -247,10 +249,10 @@ jobs:
         scenario: [acme, reset, five-columns]
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -283,7 +285,7 @@ jobs:
 
       - name: Upload test artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-template-${{ matrix.scenario }}
           path: playwright-report/

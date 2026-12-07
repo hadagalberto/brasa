@@ -1,8 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NotFound from '../../components/NotFound.astro';
+import { normalizeLocale, ui } from '../../i18n';
+
+const lang = normalizeLocale('pt-br');
 ---
 
-<BaseLayout title="Página não encontrada" lang="pt-br" noindex>
-  <NotFound lang="pt-br" />
+<BaseLayout title={ui(lang).notFound.title} {lang} noindex>
+  <NotFound {lang} />
 </BaseLayout>

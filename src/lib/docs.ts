@@ -7,7 +7,7 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { withBase } from './with-base';
 import { brasa } from '../brasa.config';
-import { localizedPath, ogLocale, type Locale } from '../i18n';
+import { localeLang, localizedPath, type Locale } from '../i18n';
 import { stripLocaleFolder } from './locale-schema.mjs';
 
 const LOCALE_CODES = brasa.locales.available.map((entry) => entry.code);
@@ -32,7 +32,7 @@ export async function getDocs(locale: Locale = 'en'): Promise<Doc[]> {
     return (
       group ||
       a.data.order - b.data.order ||
-      a.data.title.localeCompare(b.data.title, ogLocale(locale))
+      a.data.title.localeCompare(b.data.title, localeLang[locale])
     );
   });
 }

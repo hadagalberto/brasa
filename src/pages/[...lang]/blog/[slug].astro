@@ -29,7 +29,7 @@ import {
 } from '../../../lib/posts';
 import type { Post } from '../../../lib/posts';
 import { authorId } from '../../../lib/posts';
-import { locales, localizedPath, ui, type Locale } from '../../../i18n';
+import { localeParam, locales, localizedPath, ui, type Locale } from '../../../i18n';
 import { brasa } from '../../../brasa.config';
 import { missingTranslations } from '../../../lib/translations';
 import { withBase } from '../../../lib/with-base';
@@ -45,7 +45,7 @@ export async function getStaticPaths() {
     const posts = await getPosts(lang);
     paths.push(
       ...posts.map((post) => ({
-        params: { lang: lang === 'en' ? undefined : lang, slug: postSlug(post) },
+        params: { lang: localeParam(lang), slug: postSlug(post) },
         props: { post, lang },
       })),
     );
@@ -76,7 +76,7 @@ const related = relatedPosts(allPosts, post, 2);
 const authorPosts = allPosts.filter((entry) => entry.data.author === post.data.author);
 
 const url = new URL(
-  withBase(`${lang === 'pt-br' ? 'pt-br/' : ''}blog/${postSlug(post)}/`),
+  `${localizedPath(`/blog/${postSlug(post)}`, lang)}/`,
   Astro.site ?? Astro.url,
 ).toString();
 // A cover, when set, is also the social card: cropped to 1200x630 PNG by

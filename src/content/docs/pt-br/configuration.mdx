@@ -16,18 +16,15 @@ Não há uma pilha de dotfiles para aprender. `src/brasa.config.ts` exporta um �
 ## O objeto de configuração
 
 ```ts
-// src/brasa.config.ts (shape, abbreviated)
-export const brasa: BrasaConfig = {
-  site: { name, tagline, description, author, github },
-  logo: { text },
-  nav: [{ label, href, external?, labels? }],
-  footer: { columns, socials, newsletter, note },
-  locales: { default, available: [{ code, label, lang }] },
-  colors: { accentHue },
-  fonts: { display, sans, mono },
-  features: { blog, docs, changelog, search },
-};
+const overrides = {
+  colors: { accentHue: 145 },
+  features: { blog: true, docs: true, changelog: false, search: true },
+  basePath: '/',
+  contact: { action: '' },
+} satisfies Partial<BrasaConfig>;
 ```
+
+Use os campos deste exemplo no objeto `brasa` em `src/brasa.config.ts`.
 
 ### Site e logo
 
@@ -60,7 +57,7 @@ A ordem do array é a ordem visual tanto na navegação desktop quanto na folha 
 
 `footer.columns` é uma lista de grupos de links com título. O site de referência usa quatro. A partir da largura média, a grade tem uma trilha por coluna, então duas, quatro ou cinco colunas dividem uma linha; em telas largas o bloco da marca ganha uma trilha `1.25fr` ao lado delas. Uma coluna cujos links apontam todos para um recurso desligado é omitida. `footer.socials` usa um nome de ícone do conjunto inline `Icon`: `github`, `x`, `discord`, `rss` ou `mail`. Só GitHub e RSS vêm listados; adicione os outros com as suas próprias URLs.
 
-O formulário de newsletter é intencionalmente estático. Defina `newsletter.action` com seu endpoint (Formspree, Buttondown, sua própria rota) e o formulário envia para lá; deixe vazio e ele envia para a página atual. Nenhum rastreamento é adicionado pelo tema.
+Defina `footer.newsletter.action` com o endpoint que recebe o formulário. Com o valor vazio, o formulário confirma a demonstração sem enviar o endereço.
 
 ### Idiomas
 
@@ -78,7 +75,7 @@ O idioma padrão determina o `<html lang>` emitido por `BaseLayout`. Os valores 
 
 ### Flags de funcionalidades
 
-Os quatro booleanos de `features` são interruptores tipados para seus próprios layouts e condicionais — por exemplo, esconder o link do blog quando `features.blog` é false. O site de referência renderiza todas as suas seções e usa as flags como documentação do que está disponível. Se você remover uma seção da navegação, remova também a rota; um link de navegação sem página é um link quebrado.
+As opções `blog`, `docs` e `changelog` controlam as rotas e os links correspondentes. Desabilitar `search` remove a caixa de busca e o índice Pagefind.
 
 ## Alterando o matiz do acento
 
@@ -113,24 +110,20 @@ O Astro lê duas variáveis de ambiente em `astro.config.ts`:
 >
   <Fragment slot="pages">
     ```bash
-    SITE_URL=https://hadagalberto.github.io/brasa
-    PAGES_BASE_PATH=/brasa
-    npm run build
+    SITE_URL=https://username.github.io/repo-name PAGES_BASE_PATH=/repo-name npm run build
     ```
     Todo link interno, URL de asset, link de feed e caminho de imagem OG usa `import.meta.env.BASE_URL`, então todo o site permanece correto sob o subcaminho.
   </Fragment>
   <Fragment slot="custom">
     ```bash
-    SITE_URL=https://brasa.example.com
-    PAGES_BASE_PATH=/
-    npm run build
+    SITE_URL=https://brasa.example.com PAGES_BASE_PATH=/ npm run build
     ```
     Com um domínio personalizado, o caminho base é `/` e nenhuma URL com prefixo aparece. `SITE_URL` define os links canônicos e as URLs absolutas do feed.
   </Fragment>
 </Tabs>
 
 <Callout variant="note" title="Onde defini-las">
-No CI, coloque-as no bloco `env:` do workflow ou em variáveis do repositório. Localmente, use um arquivo `.env`. Nunca faça commit de uma URL de deploy que não seja sua.
+No CI, coloque-as no bloco `env:` do workflow ou em variáveis do repositório. Localmente, exporte as variáveis no shell ou use o prefixo no comando de build como nos exemplos acima. Nunca faça commit de uma URL de deploy que não seja sua.
 </Callout>
 
 ## Validando uma mudança na config
@@ -138,7 +131,8 @@ No CI, coloque-as no bloco `env:` do workflow ou em variáveis do repositório. 
 ```bash
 npm run check   # BrasaConfig shape and all consumers
 npm run build   # routes, feeds, OG images, Pagefind index
-npm test        # links, axe, budget and screenshots
+npm run test:links
+npm test        # axe, budget and screenshots
 ```
 
 A config é importada no escopo do módulo pela config do Astro, então um erro de sintaxe nela falha o build antes de qualquer página renderizar — um modo de falha útil.

@@ -15,7 +15,8 @@ test.describe('JavaScript budget', () => {
         document.querySelectorAll('script:not([type="application/ld+json"])').forEach((el) => {
           const src = el.getAttribute('src');
           if (src) {
-            inline.push(`__src__:${src}`);
+            if (new URL(src, location.href).origin === location.origin)
+              inline.push(`__src__:${src}`);
           } else {
             inline.push(el.textContent ?? '');
           }

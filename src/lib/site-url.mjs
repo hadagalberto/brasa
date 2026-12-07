@@ -65,7 +65,10 @@ export function resolveSite(env) {
   try {
     url = new URL(site);
   } catch {
-    throw new Error(`SITE_URL must be an absolute URL, got "${site}" (from ${source}).`);
+    throw new Error(`SITE_URL must be an absolute URL (from ${source}).`);
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    throw new Error(`SITE_URL must be an HTTP or HTTPS URL without credentials (from ${source}).`);
   }
 
   // A site path is only meaningful when it matches the base path; anything

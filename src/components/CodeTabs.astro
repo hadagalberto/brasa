@@ -33,10 +33,7 @@ interface Props {
 
 const { tabs, label = 'Code samples', class: className } = Astro.props;
 
-// Unique id prefix per instance (the component can appear several times).
-let codeTabsSequence = 0;
-codeTabsSequence += 1;
-const uid = `code-tabs-${codeTabsSequence.toString(36)}`;
+const uid = `code-tabs-${crypto.randomUUID()}`;
 ---
 
 <div data-code-tabs data-pagefind-ignore class:list={['not-prose', className]}>
@@ -97,6 +94,8 @@ const uid = `code-tabs-${codeTabsSequence.toString(36)}`;
 <script>
   document.addEventListener('astro:page-load', () => {
     document.querySelectorAll<HTMLElement>('[data-code-tabs]').forEach((root) => {
+      if (root.dataset.wired) return;
+      root.dataset.wired = '1';
       const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
       const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
       if (tabs.length === 0 || panels.length === 0) return;
@@ -126,7 +125,8 @@ const uid = `code-tabs-${codeTabsSequence.toString(36)}`;
       });
 
       root.addEventListener('keydown', (event) => {
-        const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+        const current = tabs.findIndex((tab) => tab === event.target);
+        if (current < 0) return;
         let next = -1;
         if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
         else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;

@@ -121,18 +121,27 @@ const TAG_SLUGS: Record<string, string> = {
 
 export function tagSlug(label: string): string {
   const key = slugify(label);
-  return TAG_SLUGS[key] ?? key;
+  if (key) return Object.hasOwn(TAG_SLUGS, key) ? TAG_SLUGS[key] : key;
+  const normalized = label.normalize('NFKC').toLowerCase();
+  const words = normalized.match(/[\p{L}\p{N}]+/gu);
+  return (
+    words?.join('-') ||
+    `u-${[...normalized].map((letter) => letter.codePointAt(0)?.toString(16)).join('-')}`
+  );
 }
 
 export function tagHref(label: string, locale: Locale = 'en'): string {
-  return localizedPath(`/blog/tags/${tagSlug(label)}`, locale);
+  return localizedPath(`/blog/tags/${encodeURIComponent(tagSlug(label))}`, locale);
 }
 
 export function collectTags(posts: Post[]): TagInfo[] {
   const counts = new Map<string, { label: string; count: number }>();
   for (const post of posts) {
+    const seen = new Set<string>();
     for (const label of post.data.tags) {
       const slug = tagSlug(label);
+      if (seen.has(slug)) continue;
+      seen.add(slug);
       const entry = counts.get(slug);
       counts.set(slug, { label: entry?.label ?? label, count: (entry?.count ?? 0) + 1 });
     }

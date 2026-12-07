@@ -12,7 +12,7 @@ import geistNormal from '@fontsource-variable/geist/files/geist-latin-wght-norma
 
 import { brasa } from '../brasa.config';
 import { withBase } from '../lib/with-base';
-import { localeLang, ui, type Locale } from '../i18n';
+import { defaultLocale, localeLang, localizedPath, ui, type Locale } from '../i18n';
 import SEO from '../components/SEO.astro';
 import type { SeoArticle, SeoCrumb } from '../components/SEO.astro';
 import Header from '../components/Header.astro';
@@ -35,7 +35,16 @@ interface Props {
   lang?: Locale;
 }
 
-const { title, description, type, noindex, image, article, breadcrumbs, lang = 'en' } = Astro.props;
+const {
+  title,
+  description,
+  type,
+  noindex,
+  image,
+  article,
+  breadcrumbs,
+  lang = defaultLocale,
+} = Astro.props;
 const strings = ui(lang).common;
 ---
 
@@ -73,13 +82,13 @@ const strings = ui(lang).common;
           rel="alternate"
           type="application/rss+xml"
           title={`${brasa.site.name} — RSS`}
-          href={withBase('rss.xml')}
+          href={localizedPath('rss.xml', lang)}
         />
         <link
           rel="alternate"
           type="application/feed+json"
           title={`${brasa.site.name} — JSON Feed`}
-          href={withBase('feed.json')}
+          href={localizedPath('feed.json', lang)}
         />
       </>
     )}

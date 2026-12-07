@@ -35,8 +35,15 @@ module.exports = {
         ...(preset === 'desktop' ? { preset: 'desktop' } : {}),
         // LHCI appends `--headless=new` to this string and expects a STRING, not
         // an array (an array gets comma-joined into unusable flags).
-        // The CI host may have a system proxy; localhost must never go through it.
-        chromeFlags: '--no-proxy-server --no-sandbox --disable-dev-shm-usage',
+        // The audit only visits the loopback preview. Keep Chrome background
+        // services and any off-site resource requests off the network.
+        chromeFlags: [
+          '--no-proxy-server',
+          '--disable-background-networking',
+          '--no-sandbox',
+          '--disable-dev-shm-usage',
+          '--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"',
+        ].join(' '),
       },
     },
     assert: {
@@ -52,8 +59,8 @@ module.exports = {
     },
     upload: {
       target: 'filesystem',
-      outputDir: '.lighthouseci',
-      reportFilenamePattern: 'lighthouse-{{URL}}-{{TIMESTAMP}}.report.html',
+      outputDir: `.lighthouseci/${preset}`,
+      reportFilenamePattern: 'lighthouse-%%PATHNAME%%-%%DATETIME%%.report.%%EXTENSION%%',
     },
   },
 };

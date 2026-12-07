@@ -41,7 +41,7 @@ The template ships the landing page, pricing, blog, docs, changelog shells, a 40
 >
   <Fragment slot="npm">
     ```bash
-    npm create astro@latest -- --template hadagalberto/brasa
+    npm create astro@latest -- --template hadagalberto/brasa my-brasa-site
     cd my-brasa-site
     npm install
     npm run dev
@@ -51,7 +51,7 @@ The template ships the landing page, pricing, blog, docs, changelog shells, a 40
     The template is validated with npm. pnpm works if you enable shamefully-hoisting for the Fontsource and Expressive Code packages, but npm is the supported path:
 
     ```bash
-    npm create astro@latest -- --template hadagalberto/brasa
+    npm create astro@latest -- --template hadagalberto/brasa my-brasa-site
     cd my-brasa-site
     pnpm install --config.shamefully-hoist=true
     pnpm dev
@@ -112,10 +112,11 @@ Run the full quality gate once before changing anything. A clean scaffold should
 npm run check
 npm run lint
 npm run build
+npm run test:links
 npm test
 ```
 
-The build prints `MDX frontmatter valid in … file(s)` before Astro starts. That guard catches the classic mistake of putting an `import` between the opening and closing `---` of an MDX file. If it fails, move the import below the closing delimiter.
+The build prints `MDX frontmatter and code fences valid in … file(s)` before Astro starts. That guard catches the classic mistake of putting an `import` between the opening and closing `---` of an MDX file. If it fails, move the import below the closing delimiter.
 
 ## Next steps
 

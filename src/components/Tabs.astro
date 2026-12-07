@@ -37,10 +37,7 @@ const panels = await Promise.all(
   tabs.map(async (tab) => ({ id: tab.id, html: await Astro.slots.render(tab.id) })),
 );
 
-// Unique id prefix per instance (the component can appear several times).
-let tabsSequence = 0;
-tabsSequence += 1;
-const uid = `tabs-${tabsSequence.toString(36)}`;
+const uid = `tabs-${crypto.randomUUID()}`;
 ---
 
 <div data-tabs class:list={[className]}>
@@ -138,8 +135,12 @@ const uid = `tabs-${tabsSequence.toString(36)}`;
 <script>
   document.addEventListener('astro:page-load', () => {
     document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
-      const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-      const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+      if (root.dataset.wired) return;
+      root.dataset.wired = '1';
+      const tabs = [
+        ...root.querySelectorAll<HTMLButtonElement>(':scope > [role="tablist"] > [role="tab"]'),
+      ];
+      const panels = [...root.querySelectorAll<HTMLElement>(':scope > [role="tabpanel"]')];
       if (tabs.length === 0 || panels.length === 0) return;
 
       const select = (tab: HTMLButtonElement, focus = true): void => {
@@ -163,7 +164,8 @@ const uid = `tabs-${tabsSequence.toString(36)}`;
       });
 
       root.addEventListener('keydown', (event) => {
-        const current = tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+        const current = tabs.findIndex((tab) => tab === event.target);
+        if (current < 0) return;
         let next = -1;
         if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
         else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;

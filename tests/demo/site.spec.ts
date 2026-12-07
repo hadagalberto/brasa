@@ -1,29 +1,31 @@
 import { expect, sitePath, test } from '../support/base';
 
 import { routes } from '../support/helpers';
+import { allRoutes } from '../support/routes';
 
-test.beforeEach(async ({ page }) => {
-  // Fail the test on any console error or uncaught exception.
+test('every route renders with zero console errors', async ({ page, baseURL }) => {
+  test.setTimeout(240_000);
   const errors: string[] = [];
+  const origin = new URL(baseURL ?? '').origin;
   page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
+    const source = message.location().url;
+    if (message.type() === 'error' && (!source || source.startsWith(`${origin}/`))) {
+      errors.push(message.text().slice(0, 300));
+    }
   });
-  page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto('/');
-});
-
-test('every route renders with zero console errors', async ({ page }) => {
-  for (const route of routes) {
+  page.on('pageerror', (error) => errors.push(error.message.slice(0, 300)));
+  for (const route of allRoutes()) {
     await page.goto(route);
     await expect(page.locator('h1')).toBeVisible();
+    expect(errors, `JavaScript errors after opening ${route}`).toEqual([]);
   }
 });
 
-test('all internal links and assets resolve', async ({ page }) => {
+test('all internal links and assets resolve', async ({ page, baseURL }) => {
   // Crawls every route; checking each distinct URL once keeps this linear in
   // the number of links instead of pages x links (slow macOS runners timed out).
   test.setTimeout(240_000);
-  const base = new URL(page.url()).origin;
+  const base = new URL(baseURL ?? '').origin;
   const seen = new Set<string>();
   const checked = new Map<string, number>();
   const statusOf = async (path: string): Promise<number> => {
@@ -61,7 +63,8 @@ test('all internal links and assets resolve', async ({ page }) => {
     });
 
     for (const href of targets) {
-      const url = new URL(href, base);
+      const url = new URL(href, page.url());
+      if (url.origin !== base) continue;
       const path = `${url.pathname}${url.search}`;
       expect(await statusOf(path), `link ${href} (from ${route})`).toBeLessThan(400);
       if (!seen.has(url.pathname) && !path.includes('.')) {
@@ -83,7 +86,8 @@ test('all internal links and assets resolve', async ({ page }) => {
       return internal;
     });
     for (const asset of assets) {
-      const url = new URL(asset, base);
+      const url = new URL(asset, page.url());
+      if (url.origin !== base) continue;
       expect(await statusOf(`${url.pathname}${url.search}`), `asset ${asset} (from ${route})`).toBe(
         200,
       );
