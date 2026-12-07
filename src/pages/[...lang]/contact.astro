@@ -7,15 +7,16 @@ import Heading from '../../components/Heading.astro';
 import Icon from '../../components/Icon.astro';
 import Section from '../../components/Section.astro';
 import { brasa } from '../../brasa.config';
-import { normalizeLocale, ui } from '../../i18n';
+import { localeParams, normalizeLocale, ui } from '../../i18n';
 
 export function getStaticPaths() {
-  return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
+  return localeParams();
 }
 
 const lang = normalizeLocale(Astro.currentLocale);
 const t = ui(lang);
 const c = t.contact;
+const endpoint = brasa.contact.action.trim();
 const strings = JSON.stringify(c.form.errors);
 const success = JSON.stringify({
   title: c.form.successTitle,
@@ -58,10 +59,9 @@ const success = JSON.stringify({
           data-contact-form
           data-errors={strings}
           data-success={success}
-          data-contact-action={brasa.contact.action}
-          action={brasa.contact.action || undefined}
-          method={brasa.contact.action ? 'post' : undefined}
-          novalidate
+          data-contact-action={endpoint}
+          action={endpoint || undefined}
+          method={endpoint ? 'post' : 'dialog'}
           class="mt-8 space-y-6"
         >
           <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">

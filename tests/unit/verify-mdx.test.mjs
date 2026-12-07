@@ -7,7 +7,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, test } from 'node:test';
 
@@ -21,13 +20,19 @@ afterEach(() => {
 });
 
 function run(files) {
-  const root = mkdtempSync(join(tmpdir(), 'brasa-mdx-'));
+  mkdirSync('tmp', { recursive: true });
+  const root = mkdtempSync(resolve('tmp/brasa-mdx-'));
   dirs.push(root);
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
-  return spawnSync(process.execPath, [SCRIPT], { cwd: root, encoding: 'utf8' });
+  return spawnSync(process.execPath, [SCRIPT], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 10_000,
+    maxBuffer: 64 * 1024,
+  });
 }
 
 const page = (...body) => ['---', 'title: Deployment', '---', '', ...body, ''].join('\n');
@@ -62,4 +67,34 @@ test('fences on their own lines pass', () => {
   });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /valid in 2 file\(s\)/);
+});
+
+test('inline code spans, nested example fences and YAML block scalars remain valid', () => {
+  // https://spec.commonmark.org/0.31.2/#fenced-code-blocks and #code-spans
+  // https://yaml.org/spec/1.2.2/#81-block-scalar-styles
+  const result = run({
+    'src/content/docs/example.mdx': [
+      '---',
+      'title: Example',
+      'description: |',
+      '  ---',
+      '  still part of the description',
+      '---',
+      'Write ``` literal ` characters ``` inline.',
+      '~~~~md',
+      'It is legal to show a malformed fence literally: ```sh example ```',
+      '~~~~',
+    ].join('\n'),
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('many malformed examples produce bounded diagnostics', () => {
+  const result = run({
+    'src/content/docs/example.mdx': page(...Array(400).fill(REFLOWED)),
+  });
+  assert.equal(result.status, 1, result.error?.message);
+  assert.match(result.stderr, /400 problem\(s\)/);
+  assert.match(result.stderr, /380 more/);
+  assert.ok(result.stderr.length < 4096);
 });

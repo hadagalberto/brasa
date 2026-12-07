@@ -14,13 +14,13 @@ import {
   pickFeatured,
   tagHref,
 } from '../../../lib/posts';
-import { localizedPath, normalizeLocale, ui } from '../../../i18n';
+import { localeParams, localizedPath, normalizeLocale, ui } from '../../../i18n';
 import { brasa } from '../../../brasa.config';
 import { withBase } from '../../../lib/with-base';
 
 export function getStaticPaths() {
   if (!brasa.features.blog) return [];
-  return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
+  return localeParams();
 }
 
 const lang = normalizeLocale(Astro.currentLocale);

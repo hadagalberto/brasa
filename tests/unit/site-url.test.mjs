@@ -68,6 +68,14 @@ test('invalid SITE_URL throws', () => {
   assert.throws(() => resolveSite({ SITE_URL: 'not a url' }), /absolute URL/);
 });
 
+test('site configuration accepts an HTTP origin and rejects non-web origins and credentials', () => {
+  // https://url.spec.whatwg.org/#origin and https://www.rfc-editor.org/rfc/rfc9110#section-4.2.4
+  assert.equal(resolveSite({ SITE_URL: 'http://127.0.0.1:4321/' }).site, 'http://127.0.0.1:4321');
+  for (const SITE_URL of ['file:///docs', 'ftp://example.com', 'https://fixture@example.com']) {
+    assert.throws(() => resolveSite({ SITE_URL }), /HTTP or HTTPS URL without credentials/);
+  }
+});
+
 test('normalizeBasePath treats empty as root', () => {
   // configure-pages reports base_path "" for a user/org site or custom domain.
   assert.equal(normalizeBasePath(''), '/');

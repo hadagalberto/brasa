@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import NotFound from '../components/NotFound.astro';
-import { ui } from '../i18n';
+import { brasa } from '../brasa.config';
+import { defaultLocale, localeLang, locales, ui } from '../i18n';
+import { withBase } from '../lib/with-base';
 ---
 
 <!--
@@ -9,36 +11,38 @@ import { ui } from '../i18n';
   The inline script chooses the matching locale before paint so a Portuguese
   URL never lands on an English error page.
 -->
-<BaseLayout title={ui('en').notFound.title} noindex>
-  <div data-locale="en">
-    <NotFound lang="en" />
-  </div>
-  <div data-locale="pt-br" hidden>
-    <NotFound lang="pt-br" />
+<BaseLayout title={ui(defaultLocale).notFound.title} lang={defaultLocale} noindex>
+  <div data-error-base={withBase('/')} data-error-default={defaultLocale}>
+    {locales.map((lang) => (
+      <div
+        data-locale={lang}
+        data-error-lang={localeLang[lang]}
+        data-error-title={`${ui(lang).notFound.title} · ${brasa.site.name}`}
+        data-error-description={ui(lang).notFound.body}
+        hidden={lang !== defaultLocale}
+      >
+        <NotFound {lang} />
+      </div>
+    ))}
   </div>
   <script is:inline>
     (() => {
-      // Match the pt-br segment anywhere in the path: under a deploy base
-      // path the URL is /brasa/pt-br/..., not /pt-br/....
-      const portuguese = /(^|\/)pt-br(\/|$)/.test(window.location.pathname);
-      const active = document.querySelector(
-        portuguese ? '[data-locale="pt-br"]' : '[data-locale="en"]',
-      );
-      document.querySelectorAll('[data-locale]').forEach((node) => {
-        if (node !== active) node.setAttribute('hidden', '');
-        else node.removeAttribute('hidden');
-      });
-      if (portuguese) {
-        document.documentElement.lang = 'pt-BR';
-        document.title = 'Página não encontrada · Brasa';
-        const description = document.querySelector('meta[name="description"]');
-        if (description) {
-          description.setAttribute(
-            'content',
-            'A página que você procura não existe — explore a documentação ou volte ao início.',
-          );
-        }
-      }
+      const region = document.querySelector('[data-error-base]');
+      if (!region) return;
+      const base = region.dataset.errorBase;
+      const pathname = location.pathname;
+      const segment = pathname.startsWith(base) ? pathname.slice(base.length).split('/')[0] : '';
+      const pages = [...region.querySelectorAll('[data-locale]')];
+      const active =
+        pages.find((page) => page.dataset.locale === segment) ??
+        pages.find((page) => page.dataset.locale === region.dataset.errorDefault);
+      if (!active) return;
+      for (const page of pages) page.hidden = page !== active;
+      document.documentElement.lang = active.dataset.errorLang;
+      document.title = active.dataset.errorTitle;
+      document
+        .querySelector('meta[name="description"]')
+        ?.setAttribute('content', active.dataset.errorDescription);
     })();
   </script>
 </BaseLayout>

@@ -21,6 +21,7 @@ export const URL_VARS = [
   'CF_PAGES_URL',
   'BRASA_FEATURES',
   'BRASA_SOCIALS',
+  'CONTACT_FORM_ACTION',
 ];
 
 /** The current environment minus every variable that changes the build. */
@@ -39,7 +40,8 @@ export function makeScratch(name, repo = process.cwd()) {
     {
       cwd: repo,
       encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
+      timeout: 15_000,
+      maxBuffer: 1024 * 1024,
     },
   );
   if (listed.status !== 0) throw new Error(`git ls-files failed: ${listed.stderr}`);
@@ -68,11 +70,14 @@ export function buildIn(cwd, env) {
       cwd,
       env,
       encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
+      timeout: 120_000,
+      maxBuffer: 2 * 1024 * 1024,
     });
     output += `${result.stdout}\n${result.stderr}`;
     if (result.status !== 0) {
-      throw new Error(`${args.join(' ')} failed in ${cwd}:\n${output.slice(-4000)}`);
+      throw new Error(
+        `${args.join(' ')} failed in ${cwd}:\n${result.error?.message ?? ''}\n${output.slice(-4000)}`,
+      );
     }
   }
   return output;

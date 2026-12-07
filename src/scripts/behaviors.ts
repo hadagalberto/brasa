@@ -256,6 +256,15 @@ function initCountUp(): void {
 
 /* ---------------------------------- Copy ----------------------------------- */
 
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement) || form.dataset.newsletterDemo === undefined) return;
+  event.preventDefault();
+  form.reset();
+  const status = form.querySelector<HTMLElement>('[data-newsletter-status]');
+  if (status) status.textContent = form.dataset.newsletterDemo;
+});
+
 document.addEventListener('click', (event) => {
   const target = event.target instanceof Element ? event.target : null;
   const trigger = target?.closest<HTMLElement>('[data-copy]');
@@ -263,7 +272,7 @@ document.addEventListener('click', (event) => {
 
   const source = document.getElementById(trigger.dataset.copy ?? '');
   const text = source?.textContent?.trim();
-  if (!text) return;
+  if (!text || !navigator.clipboard) return;
 
   void navigator.clipboard
     .writeText(text)

@@ -12,9 +12,9 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { afterEach, test } from 'node:test';
 
@@ -109,7 +109,8 @@ function content(file) {
 }
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'brasa-reset-'));
+  mkdirSync('tmp', { recursive: true });
+  const root = mkdtempSync(resolve('tmp/brasa-reset-'));
   dirs.push(root);
   for (const file of TREE) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
@@ -127,11 +128,45 @@ function files(root, dir = root) {
   });
 }
 
+function runReset(root, ...args) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 10_000,
+    maxBuffer: 64 * 1024,
+  });
+}
+
 function reset(root, ...args) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { cwd: root, encoding: 'utf8' });
+  const result = runReset(root, ...args);
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
+
+test('reset rejects linked locale directories before removing any files', () => {
+  const root = fixture();
+  const outside = mkdtempSync(resolve('tmp/brasa-reset-target-'));
+  dirs.push(outside);
+  const sentinel = join(outside, 'keep.mdx');
+  writeFileSync(sentinel, 'Synthetic external content');
+  symlinkSync(outside, join(root, 'src/content/blog/linked'), 'junction');
+
+  // A directory junction resolves against its target even when joined below
+  // the reset root. The reset must stop before changing either real directory.
+  const result = runReset(root);
+  assert.equal(result.status, 1, result.error?.message ?? result.stdout);
+  assert.match(result.stderr, /symbolic link/);
+  assert.equal(readFileSync(sentinel, 'utf8'), 'Synthetic external content');
+  assert.equal(readFileSync(join(root, 'src/content/blog/other-post.mdx'), 'utf8'), '{}');
+});
+
+test('reset retains the latest available changelog entry for each locale', () => {
+  const root = fixture();
+  rmSync(join(root, 'src/content/changelog/pt-br/0.10.0.json'));
+  reset(root);
+  // The empty translation for 0.10.0 cannot make 0.9.0 disappear.
+  assert.equal(readFileSync(join(root, 'src/content/changelog/pt-br/0.9.0.json'), 'utf8'), '{}');
+});
 
 test('reset keeps one post, author, doc and the newest release per locale', () => {
   const root = fixture();

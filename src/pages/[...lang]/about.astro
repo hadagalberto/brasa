@@ -9,11 +9,11 @@ import Icon from '../../components/Icon.astro';
 import Section from '../../components/Section.astro';
 import type { IconName } from '../../components/Icon.astro';
 import SpotlightCard from '../../components/SpotlightCard.astro';
-import { localizedPath, normalizeLocale, ui } from '../../i18n';
+import { localeParams, localizedPath, normalizeLocale, ui } from '../../i18n';
 import { featureEnabled } from '../../brasa.config';
 
 export function getStaticPaths() {
-  return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
+  return localeParams();
 }
 
 const lang = normalizeLocale(Astro.currentLocale);

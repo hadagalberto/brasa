@@ -4,9 +4,8 @@
  * can never drift apart.
  */
 import { brasa } from '../brasa.config';
-import { withBase } from './with-base';
 import { FALLBACK_SITE as FALLBACK_SITE_URL } from './site-url.mjs';
-import type { Locale } from '../i18n';
+import { localeLang, localizedPath, type Locale } from '../i18n';
 import { authorId, formatRssDate, getAuthor, getAuthors, getPosts, postHref } from './posts';
 
 // Astro always passes `site` (astro.config.ts resolves it); this only guards
@@ -30,7 +29,11 @@ const COPY: Record<Locale, { title: string; description: string; language: strin
 
 /** Escape the five XML-significant characters outside CDATA. */
 function escapeXml(text: string): string {
+  // XML 1.0 §2.2 excludes most ASCII controls, lone surrogates, FFFE and FFFF.
+  // eslint-disable-next-line no-control-regex
+  const invalid = /[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu;
   return text
+    .replace(invalid, '\ufffd')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -39,7 +42,7 @@ function escapeXml(text: string): string {
 }
 
 function prefix(locale: Locale): string {
-  return locale === 'en' ? withBase('/') : withBase('/pt-br/');
+  return localizedPath('/', locale);
 }
 
 export async function rssXml(locale: Locale, site: URL | undefined): Promise<string> {
@@ -61,7 +64,7 @@ export async function rssXml(locale: Locale, site: URL | undefined): Promise<str
         `      <guid isPermaLink="true">${escapeXml(url)}</guid>`,
         `      <pubDate>${formatRssDate(post.data.pubDate)}</pubDate>`,
         `      <description>${escapeXml(post.data.description)}</description>`,
-        `      <author>${escapeXml(author.data.name)}</author>`,
+        `      <dc:creator>${escapeXml(author.data.name)}</dc:creator>`,
         ...post.data.tags.map((tag) => `      <category>${escapeXml(tag)}</category>`),
         '    </item>',
       ].join('\n'),
@@ -70,18 +73,21 @@ export async function rssXml(locale: Locale, site: URL | undefined): Promise<str
 
   // Derive lastBuildDate from content, never `new Date()`: builds stay reproducible.
   const lastUpdate = posts.reduce(
-    (latest, post) => Math.max(latest, (post.data.updatedDate ?? post.data.pubDate).valueOf()),
-    0,
+    (latest, post) =>
+      Math.max(latest, +post.data.pubDate, +(post.data.updatedDate ?? post.data.pubDate)),
+    -Infinity,
   );
+  const lastBuildDate = Number.isFinite(lastUpdate)
+    ? `\n    <lastBuildDate>${formatRssDate(new Date(lastUpdate))}</lastBuildDate>`
+    : '';
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>${escapeXml(copy.title)}</title>
     <link>${escapeXml(blogUrl)}</link>
     <description>${escapeXml(copy.description)}</description>
-    <language>${copy.language}</language>
-    <lastBuildDate>${formatRssDate(new Date(lastUpdate))}</lastBuildDate>
+    <language>${copy.language}</language>${lastBuildDate}
     <atom:link href="${escapeXml(selfUrl)}" rel="self" type="application/rss+xml"/>
 ${items.join('\n')}
   </channel>
@@ -100,7 +106,7 @@ export async function jsonFeed(locale: Locale, site: URL | undefined): Promise<o
     title: copy.title,
     home_page_url: new URL(prefix(locale), base).toString(),
     feed_url: new URL(`${prefix(locale)}feed.json`, base).toString(),
-    language: locale === 'en' ? 'en' : 'pt-BR',
+    language: localeLang[locale],
     description: copy.description,
     authors: [{ name: brasa.site.author, url: brasa.site.github }],
     items: posts.map((post) => {
@@ -110,6 +116,7 @@ export async function jsonFeed(locale: Locale, site: URL | undefined): Promise<o
         id: url,
         url,
         title: post.data.title,
+        content_text: post.data.description,
         summary: post.data.description,
         date_published: post.data.pubDate.toISOString(),
         ...(post.data.updatedDate ? { date_modified: post.data.updatedDate.toISOString() } : {}),
@@ -124,7 +131,7 @@ export async function jsonFeed(locale: Locale, site: URL | undefined): Promise<o
               ],
             }
           : {}),
-        language: locale === 'en' ? 'en' : 'pt-BR',
+        language: localeLang[locale],
       };
     }),
   };

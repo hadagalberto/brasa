@@ -16,7 +16,17 @@ export const en = {
     searchIntroHint: 'Try a topic — or jump straight to a popular page.',
     searchNoResults: (query: string) => `Nothing matched “${query}”.`,
     searchNoResultsHint: 'Try a shorter term, or browse the documentation.',
+    searchTryAgain: 'Try a shorter term.',
     searchBrowseDocs: 'Browse all docs',
+    searchSuggestions: [
+      ['installation', 'Installation'],
+      ['design-tokens', 'Design tokens'],
+      ['components', 'Components'],
+      ['deployment', 'Deployment'],
+    ],
+    searchHome: 'Home',
+    searchPage: 'Page',
+    searchSection: 'Section',
     searchSearching: (query: string) => `Searching for “${query}”…`,
     searchNoMatches: (query: string) => `No results for “${query}”`,
     searchMatches: (count: number, query: string) =>
@@ -132,7 +142,7 @@ export const en = {
       placeholder: 'you@example.com',
       action: 'Subscribe',
       note: 'One email a month. Unsubscribe anytime — we would rather be missed than muted.',
-      success: 'You are on the list. See you in the inbox.',
+      success: 'Demo submission complete. No email was sent.',
       invalid: 'Enter a valid email address.',
     },
     copyright: (year: number, author: string) =>

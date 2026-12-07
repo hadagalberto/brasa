@@ -35,7 +35,7 @@ O conteúdo fica em `src/content/` e é validado por schemas Zod em `src/content
 ---
 title: Six seconds to a URL
 description: Why a warm build is the real feature.
-author: hadjunior
+author: example-author
 tags:
   - Performance
   - Developer experience
@@ -81,13 +81,14 @@ import { Steps } from '../../../components/mdx';
 
 ### Registros de autores
 
+Salve como `src/content/authors/example-author.json` para usar a amostra de post.
+
 ```json
 {
-  "name": "Hadagalberto Junior",
+  "name": "Example Author",
   "role": "Theme author",
-  "bio": "Builds design systems and writes about the boring parts that matter.",
-  "location": "Brazil",
-  "links": [{ "label": "GitHub", "href": "https://github.com/hadagalberto", "icon": "github" }]
+  "bio": "Writes synthetic articles about static sites.",
+  "links": [{ "label": "GitHub", "href": "https://example.com/author", "icon": "github" }]
 }
 ```
 

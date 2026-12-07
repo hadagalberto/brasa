@@ -17,19 +17,19 @@ import { join, relative } from 'node:path';
 
 const root = join(process.cwd(), 'src', 'content');
 const FIELD = /^[A-Za-z_][\w-]*\s*:/;
-/**
- * True when "```" appears after other text on the line. A fence may only
- * START a line (optionally followed by its info string, e.g. "```bash");
- * a second fence on the same line, or one after prose, means the block was
- * reflowed onto one line.
- */
-function hasInlineFence(line) {
-  const rest = line.trimStart().replace(/^`{3,}/, '');
-  return rest.includes('```');
-}
 const CONTINUATION = /^\s+(?:-\s+|\S)/;
+const DELIMITER = /^---[ \t]*$/;
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
+const FENCE_LANGUAGE = /^\w[\w+-]*[ \t]/;
+const MAX_DIAGNOSTICS = 20;
 const problems = [];
 let count = 0;
+let problemCount = 0;
+
+function report(message) {
+  problemCount += 1;
+  if (problems.length < MAX_DIAGNOSTICS) problems.push(message);
+}
 
 async function* mdxFiles(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -44,14 +44,14 @@ for await (const file of mdxFiles(root)) {
   const name = relative(process.cwd(), file).replaceAll('\\', '/');
   const lines = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '').split(/\r?\n/);
 
-  if (lines[0]?.trim() !== '---') {
-    problems.push(`${name}:1 — missing opening frontmatter delimiter '---'`);
+  if (!DELIMITER.test(lines[0])) {
+    report(`${name}:1 — missing opening frontmatter delimiter '---'`);
     continue;
   }
 
-  const closing = lines.findIndex((line, index) => index > 0 && line.trim() === '---');
+  const closing = lines.findIndex((line, index) => index > 0 && DELIMITER.test(line));
   if (closing === -1) {
-    problems.push(`${name}:1 — missing closing frontmatter delimiter '---'`);
+    report(`${name}:1 — missing closing frontmatter delimiter '---'`);
     continue;
   }
 
@@ -59,22 +59,33 @@ for await (const file of mdxFiles(root)) {
     const line = lines[index];
     if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
     if (FIELD.test(line) || CONTINUATION.test(line)) continue;
-    problems.push(
-      `${name}:${index + 1} — invalid frontmatter line (imports belong AFTER the closing '---' at line ${closing + 1}): ${line.trim()}`,
+    report(
+      `${name}:${index + 1} — invalid frontmatter line (imports belong AFTER the closing '---' at line ${closing + 1}): ${line.trim().slice(0, 100)}`,
     );
   }
 
+  let openFence = '';
   for (let index = closing + 1; index < lines.length; index += 1) {
-    if (!hasInlineFence(lines[index])) continue;
-    problems.push(
-      `${name}:${index + 1} — code fence after other text; put \`\`\` on its own line: ${lines[index].trim().slice(0, 100)}`,
-    );
+    const line = lines[index];
+    const match = FENCE.exec(line);
+    if (!match) continue;
+    const [, fence, rest] = match;
+    if (openFence) {
+      if (fence.startsWith(openFence) && !rest.trim()) openFence = '';
+    } else if (fence[0] === '`' && FENCE_LANGUAGE.test(rest) && rest.includes('```')) {
+      report(
+        `${name}:${index + 1} — code fence after other text; put \`\`\` on its own line: ${line.trim().slice(0, 100)}`,
+      );
+    } else if (fence[0] === '~' || !rest.includes('`')) {
+      openFence = fence;
+    }
   }
 }
 
-if (problems.length > 0) {
-  console.error(`MDX check failed (${problems.length} problem(s)):\n`);
+if (problemCount > 0) {
+  console.error(`MDX check failed (${problemCount} problem(s)):\n`);
   for (const problem of problems) console.error(`  - ${problem}`);
+  if (problemCount > problems.length) console.error(`  - ${problemCount - problems.length} more`);
   process.exit(1);
 }
 

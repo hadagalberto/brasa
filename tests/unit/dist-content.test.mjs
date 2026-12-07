@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 
 import { startTags, walk } from './lib/dist.mjs';
 import { DIST } from './lib/env.mjs';
@@ -62,7 +63,34 @@ test('no page renders an empty <ul> or <ol>', () => {
   assert.deepEqual(offenders.map(rel), []);
 });
 
-test('disabled features leave no trace', { skip: process.env.BRASA_FEATURES !== 'none' }, () => {
+test('authored JavaScript islands stay below the 3 KB gzipped budget', () => {
+  // SPEC excludes Astro's ClientRouter and Expressive Code's vendor runtime
+  // from the authored islands. The per-page budget still covers those scripts.
+  const islands = loadedScripts().filter((file) => !/(?:ClientRouter\.|[/\\]ec\.)/.test(file));
+  for (const file of islands) {
+    assert.ok(gzipSync(readFileSync(file)).length < 3_000, `${rel(file)} exceeds 3 KB`);
+  }
+  let inlineCount = 0;
+  for (const file of htmlFiles) {
+    const html = readFileSync(file, 'utf8');
+    for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+      if (!body || attrs.includes('application/ld+json')) continue;
+      inlineCount += 1;
+      assert.ok(gzipSync(body).length < 3_000, `inline island in ${rel(file)} exceeds 3 KB`);
+    }
+  }
+  assert.ok(islands.length + inlineCount > 0, 'the built site must contain authored script code');
+});
+
+test('the optional-feature build either serves search or omits all disabled routes and assets', () => {
+  if (process.env.BRASA_FEATURES !== 'none') {
+    if (htmlFiles.some((file) => readFileSync(file, 'utf8').includes('id="search-dialog"'))) {
+      assert.ok(existsSync(join(DIST, 'pagefind/pagefind.js')), 'enabled search needs its index');
+    } else {
+      assert.ok(!existsSync(join(DIST, 'pagefind')), 'disabled search must omit its index');
+    }
+    return;
+  }
   for (const path of [
     'blog',
     'docs',

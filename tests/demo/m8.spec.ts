@@ -263,7 +263,11 @@ test.describe('review finding 11 — debug junk', () => {
   test('tmp/ is ignored and no debug scripts are tracked', () => {
     // Hand-derived: debug generators must never enter version control.
     expect(readFileSync('.gitignore', 'utf8')).toMatch(/^tmp\/$/m);
-    const tracked = execFileSync('git', ['ls-files', 'tmp/'], { encoding: 'utf8' });
+    const tracked = execFileSync('git', ['ls-files', 'tmp/'], {
+      encoding: 'utf8',
+      timeout: 10_000,
+      maxBuffer: 64 * 1024,
+    });
     expect(tracked.trim()).toBe('');
   });
 });

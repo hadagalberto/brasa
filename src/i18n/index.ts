@@ -6,29 +6,38 @@
 import { withBase } from '../lib/with-base';
 import { en, type Dictionary } from './en';
 import { ptBr } from './pt-br';
+import { brasa } from '../brasa.config';
 
-export type Locale = 'en' | 'pt-br';
-
-export const locales: Locale[] = ['en', 'pt-br'];
-
-export const localeLang: Record<Locale, string> = {
-  en: 'en',
-  'pt-br': 'pt-BR',
-};
-
-export const dictionaries: Record<Locale, Dictionary> = {
+export const dictionaries = {
   en,
   'pt-br': ptBr,
-};
+} satisfies Record<string, Dictionary>;
+
+export type Locale = keyof typeof dictionaries;
+
+export const locales = brasa.locales.available.map(({ code }) => {
+  if (!Object.hasOwn(dictionaries, code)) throw new Error(`Missing UI dictionary for "${code}"`);
+  return code as Locale;
+});
+export const defaultLocale = brasa.locales.default as Locale;
+if (!locales.includes(defaultLocale)) throw new Error('The default locale must be available.');
+
+export const localeLang = Object.fromEntries(
+  brasa.locales.available.map(({ code, lang }) => [code, lang]),
+) as Record<Locale, string>;
 
 /** Translate a string bundle for a locale. */
 export function ui(locale: Locale | string | undefined): Dictionary {
-  return locale === 'pt-br' ? ptBr : en;
+  return dictionaries[normalizeLocale(locale)];
 }
 
 /** Normalise Astro.currentLocale (undefined on default-locale routes). */
 export function normalizeLocale(value: string | undefined): Locale {
-  return value === 'pt-br' ? 'pt-br' : 'en';
+  return locales.includes(value as Locale) ? (value as Locale) : defaultLocale;
+}
+
+export function localeParam(locale: Locale): Locale | undefined {
+  return locale === defaultLocale ? undefined : locale;
 }
 
 /**
@@ -39,7 +48,7 @@ export function localeParams<T extends Record<string, string | number> = Record<
   rest?: (locale: Locale) => T,
 ): Array<{ params: { lang: string | undefined } & T; props?: { lang: Locale } }> {
   return locales.map((lang) => ({
-    params: { lang: lang === 'en' ? undefined : lang, ...(rest?.(lang) ?? ({} as T)) },
+    params: { lang: localeParam(lang), ...(rest?.(lang) ?? ({} as T)) },
     props: { lang },
   }));
 }
@@ -50,7 +59,7 @@ export function localeParams<T extends Record<string, string | number> = Record<
  */
 export function localizedPath(path: string, locale: Locale): string {
   const clean = path.replace(/^\/+/, '');
-  const prefix = locale === 'en' ? '/' : `/${locale}/`;
+  const prefix = localeParam(locale) ? `/${locale}/` : '/';
   const full = withBase(`${prefix}${clean}`);
   // Page links have historically been emitted without a trailing slash; only
   // the home/root URL keeps it. SEO URLs use their own absolute() helper.
@@ -65,21 +74,24 @@ export function switchLocalePath(pathname: string, target: Locale): string {
   const base = withBase('/').replace(/\/$/, ''); // '' for '/', '/brasa' otherwise
   let path = pathname;
   if (base && (path === base || path.startsWith(`${base}/`))) path = path.slice(base.length);
-  path = path.replace(/^\/pt-br(?=\/|$)/, '');
+  const segment = path.split('/')[1];
+  if (locales.some((code) => code !== defaultLocale && code === segment)) {
+    path = path.slice(segment.length + 1);
+  }
   // Error pages only exist as `404.html` (served by the host for unknown
   // URLs), never as a `/404/` route: switching locale there goes home.
   if (/^\/?404(\.html|\/)?$/.test(path)) path = '/';
   const clean = path.replace(/^\/+/, '');
-  const prefix = target === 'en' ? '/' : `/${target}/`;
+  const prefix = localeParam(target) ? `/${target}/` : '/';
   // Trailing slash is preserved here so canonical/hreflang/x-default agree.
   return withBase(`${prefix}${clean}`);
 }
 
 /** Extract the page path without any locale prefix (for hreflang links). */
 export function unlocalizedPath(pathname: string): string {
-  return switchLocalePath(pathname, 'en');
+  return switchLocalePath(pathname, defaultLocale);
 }
 
 export function ogLocale(locale: Locale): string {
-  return locale === 'pt-br' ? 'pt_BR' : 'en_US';
+  return localeLang[locale] === 'en' ? 'en_US' : localeLang[locale].replaceAll('-', '_');
 }

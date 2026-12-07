@@ -139,14 +139,14 @@ Toda URL interna passa por `import.meta.env.BASE_URL`: links de navegação, lin
 
 Assets com fingerprint em `dist/_astro/` podem ser cacheados de forma imutável com segurança. Imagens OG geradas trazem `Cache-Control: public, max-age=31536000, immutable` nos headers do endpoint, mas um host estático serve o arquivo diretamente — defina um tempo de cache longo para `/og/` na config do host se quiser o mesmo comportamento.
 
-`pagefind/` deve ser cacheado com o restante da saída estática e invalidado a cada deploy. Como o índice é endereçado por conteúdo internamente, um índice desatualizado não pode ser carregado parcialmente.
+`pagefind/` deve ser cacheado com o restante da saída estática e invalidado a cada deploy. Publique a entrada do Pagefind e todos os fragmentos do índice no mesmo deploy. Um cache antigo ainda pode apontar para fragmentos removidos.
 
 ## Verificando o deploy
 
 ```bash
 SITE_URL=https://your-domain.example PAGES_BASE_PATH=/ npm run build
+npm run test:links
 npm run preview
-npm test
 ```
 
 Depois verifique, no host em produção: o alternador de tema persiste após recarregar sem flash, `Ctrl+K` retorna resultados, `/rss.xml` e `/feed.json` carregam, uma URL OG retorna um PNG, e a página 404 renderiza com seu próprio código de status.

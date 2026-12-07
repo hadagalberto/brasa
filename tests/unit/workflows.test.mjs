@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 import { parse } from 'yaml';
 
@@ -38,6 +39,36 @@ test('ci.yml runs with a read-only token, timeouts and cancel-in-progress', () =
   for (const [name, job] of Object.entries(ci.jobs)) {
     assert.ok(Number(job['timeout-minutes']) > 0, `job ${name} has no timeout-minutes`);
     assert.ok(Number(job['timeout-minutes']) <= 30, `job ${name} timeout above 30 minutes`);
+  }
+});
+
+test('ci.yml tests all branches on push and pull request and supports manual runs', () => {
+  // https://docs.github.com/actions/how-tos/writing-workflows/choosing-when-your-workflow-runs/triggering-a-workflow
+  const { on } = parse(read('.github/workflows/ci.yml'));
+  assert.deepEqual(on, { push: null, pull_request: null, workflow_dispatch: null });
+});
+
+test('Lighthouse reports retain all routes and both device presets', () => {
+  // https://googlechrome.github.io/lighthouse-ci/docs/configuration.html#reportfilenamepattern
+  // The vendor expands PATHNAME, DATETIME and EXTENSION only with %% delimiters.
+  for (const preset of ['mobile', 'desktop']) {
+    const module = { exports: {} };
+    runInNewContext(
+      read('lighthouserc.cjs'),
+      {
+        module,
+        process: { env: { BRASA_LH_PRESET: preset } },
+      },
+      { timeout: 1000 },
+    );
+    const { collect, upload } = module.exports.ci;
+    assert.equal(collect.url.length, 4);
+    assert.equal(collect.numberOfRuns, 3);
+    assert.equal(upload.target, 'filesystem');
+    assert.equal(upload.outputDir, `.lighthouseci/${preset}`);
+    for (const name of ['PATHNAME', 'DATETIME', 'EXTENSION']) {
+      assert.ok(upload.reportFilenamePattern.includes(`%%${name}%%`), name);
+    }
   }
 });
 

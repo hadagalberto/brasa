@@ -5,6 +5,8 @@
  * inert background; search.ts adds result navigation and live status.
  */
 import Icon from './Icon.astro';
+import { brasa } from '../brasa.config';
+import { docSlug, getDocs } from '../lib/docs';
 import { withBase } from '../lib/with-base';
 import { localizedPath, ui, type Locale } from '../i18n';
 
@@ -14,17 +16,18 @@ interface Props {
 
 const { lang } = Astro.props;
 const strings = ui(lang).common;
+const docSlugs = new Set(brasa.features.docs ? (await getDocs(lang)).map(docSlug) : []);
 const clientStrings = {
   intro: strings.searchIntro,
   introTitle: strings.searchIntroTitle,
   introHint: strings.searchIntroHint,
   noResults: strings.searchNoResults('«q»'),
-  noResultsHint: strings.searchNoResultsHint,
+  noResultsHint: brasa.features.docs ? strings.searchNoResultsHint : strings.searchTryAgain,
   browseDocs: strings.searchBrowseDocs,
   searching: strings.searchSearching('«q»'),
   noMatches: strings.searchNoMatches('«q»'),
   matchOne: strings.searchMatches(1, '«q»'),
-  matchMany: strings.searchMatches(2, '«q»'),
+  matchMany: strings.searchMatches(2, '«q»').replace(/\b2\b/, '«n»'),
   unavailable: strings.searchUnavailable,
   unavailableTitle: strings.searchUnavailableTitle,
   unavailableHint: strings.searchUnavailableHint,
@@ -32,7 +35,14 @@ const clientStrings = {
   open: strings.searchOpen,
   close: strings.searchClose,
   powered: strings.searchPowered,
-  docsHref: localizedPath('/docs', lang),
+  docsHref: brasa.features.docs ? localizedPath('/docs', lang) : '',
+  suggestions: strings.searchSuggestions
+    .filter(([slug]) => docSlugs.has(slug))
+    .map(([slug, label]) => ({ label, href: localizedPath(`/docs/${slug}`, lang) })),
+  siteName: brasa.site.name,
+  homeLabel: strings.searchHome,
+  pageLabel: strings.searchPage,
+  sectionLabel: strings.searchSection,
   lang,
 };
 ---
@@ -54,6 +64,7 @@ const clientStrings = {
         type="search"
         aria-label={strings.searchDialog}
         placeholder={strings.searchPlaceholder}
+        maxlength="256"
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
