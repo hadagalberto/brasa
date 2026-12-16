@@ -29,6 +29,7 @@ See [docs/IMPROVEMENTS-2026-12.md](docs/IMPROVEMENTS-2026-12.md) for the item-by
 - The pt-BR styleguide overflowed at 375 px; the button row now wraps.
 - `.github/workflows/deploy.yml` no longer deploys every copy of the theme: a scaffold or fork inherited it and published to Pages on its first push to `main`. It now runs for the theme's own demo repository, for any repository with the Actions variable `DEPLOY_PAGES=true`, or when started by hand. READMEs and the Deployment docs say how to turn it on (follow-up review).
 - `npm run reset` replaced nothing in the kept author profile, so a reset site still showed the maintainer's name, location and GitHub link. It now writes a placeholder author `your-name` per locale and points the kept post at it (follow-up review).
+- The lockfile pins `minimatch` 11.0.13 instead of 11.0.9, which carried GHSA-3924-r96c-gp9w (a crafted pattern could bypass the shared matcher cache's key weighting); every dependent accepts `^11.0.x`, so nothing else moves.
 - Breadcrumb separators sit inside the `<li>`; the newsletter input has a 2 px focus ring; internal 404 links use a plain arrow; only two fonts are preloaded; the no-JS tab fallback no longer puts `<style>` inside `<noscript>` in the body (P3-12).
 
 #### Added
