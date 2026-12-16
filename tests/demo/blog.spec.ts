@@ -188,7 +188,11 @@ test.describe('feeds and social cards', () => {
           pubDate: item.querySelector('pubDate')?.textContent ?? '',
           description: item.querySelector('description')?.textContent ?? '',
           categories: item.querySelectorAll('category').length,
-          author: item.querySelector('author')?.textContent ?? '',
+          // RSS <author> holds an email. Dublin Core carries the display name.
+          // https://www.rssboard.org/rss-specification#ltauthorgtSubelementOfLtitemgt
+          author:
+            item.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', 'creator')[0]
+              ?.textContent ?? '',
         })),
       };
     }, xml);

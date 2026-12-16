@@ -3,13 +3,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Container from '../../../components/Container.astro';
 import Prose from '../../../components/Prose.astro';
-import { localizedPath, normalizeLocale, ui } from '../../../i18n';
+import { localeParams, localizedPath, normalizeLocale, ui } from '../../../i18n';
 
 export function getStaticPaths() {
-  return ['privacy', 'terms'].flatMap((slug) => [
-    { params: { lang: undefined, slug } },
-    { params: { lang: 'pt-br', slug } },
-  ]);
+  return ['privacy', 'terms'].flatMap((slug) => localeParams(() => ({ slug })));
 }
 
 const lang = normalizeLocale(Astro.currentLocale);

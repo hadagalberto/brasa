@@ -47,6 +47,8 @@ function bindContact(): void {
   const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
   if (!form || form.dataset.wired) return;
   form.dataset.wired = '1';
+  // With scripts disabled, configured endpoints still get native validation.
+  form.noValidate = true;
 
   const errors = parse<Messages>(form.dataset.errors, {
     name: 'Please enter your name.',
@@ -87,7 +89,10 @@ function bindContact(): void {
         ? input.value
         : '';
     const checked = input instanceof HTMLInputElement ? input.checked : false;
-    const message = validate(field, value, checked, errors);
+    const message =
+      field === 'email' && input instanceof HTMLInputElement && input.validity.typeMismatch
+        ? errors.email
+        : validate(field, value, checked, errors);
     setError(field, message);
     if (announce && message && summary) summary.textContent = '';
     return message === '';

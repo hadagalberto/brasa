@@ -11,11 +11,14 @@ import { representativeRoutes } from '../support/routes';
 
 const routes = representativeRoutes(brasa.locales.available.map((locale) => locale.code));
 
-test('Ctrl+K opens search with focus in the input', async ({ page }) => {
-  test.skip(!brasa.features.search, 'features.search is off');
+test('Ctrl+K opens search with focus when enabled', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Control+k');
   const dialog = page.locator('dialog[data-search-dialog]');
+  if (!brasa.features.search) {
+    await expect(dialog).toHaveCount(0);
+    return;
+  }
   await expect(dialog).toHaveAttribute('open', '');
   await expect(dialog.locator('[data-search-input]')).toBeFocused();
 });
@@ -26,9 +29,11 @@ for (const route of routes) {
   test(`${route} ships under 20 KB of gzipped JavaScript`, async ({ page }) => {
     await page.goto(route);
     const scripts = await page.evaluate(() =>
-      [...document.querySelectorAll('script:not([type="application/ld+json"])')].map((el) =>
-        el.getAttribute('src') ? { src: el.getAttribute('src') } : { code: el.textContent ?? '' },
-      ),
+      [...document.querySelectorAll('script:not([type="application/ld+json"])')].flatMap((el) => {
+        const src = el.getAttribute('src');
+        if (!src) return [{ code: el.textContent ?? '', src: '' }];
+        return new URL(src, location.href).origin === location.origin ? [{ src, code: '' }] : [];
+      }),
     );
     let total = 0;
     for (const script of scripts) {

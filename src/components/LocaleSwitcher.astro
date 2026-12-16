@@ -4,6 +4,7 @@
  * as a link to the same page — no JavaScript, no layout jump, correct hreflang.
  */
 import Icon from './Icon.astro';
+import { brasa } from '../brasa.config';
 import { locales, localeLang, switchLocalePath, ui, type Locale } from '../i18n';
 
 interface Props {
@@ -16,8 +17,8 @@ const strings = ui(lang).common;
 
 const options = locales.map((code) => ({
   code,
-  label: code === 'en' ? 'EN' : 'PT',
-  fullLabel: code === 'en' ? 'English' : 'Português (Brasil)',
+  label: code.split('-')[0].toUpperCase(),
+  fullLabel: brasa.locales.available.find((entry) => entry.code === code)?.label ?? code,
   // A page with no translation in `code` links to that locale's fallback.
   href: Astro.locals.missingTranslations?.[code] ?? switchLocalePath(Astro.url.pathname, code),
   active: code === lang,

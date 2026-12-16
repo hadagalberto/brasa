@@ -42,7 +42,7 @@ O template traz a landing page, preços, blog, documentação, os esqueletos do 
 >
   <Fragment slot="npm">
     ```bash
-    npm create astro@latest -- --template hadagalberto/brasa
+    npm create astro@latest -- --template hadagalberto/brasa my-brasa-site
     cd my-brasa-site
     npm install
     npm run dev
@@ -52,7 +52,7 @@ O template traz a landing page, preços, blog, documentação, os esqueletos do 
     O template é validado com npm. O pnpm funciona se você habilitar shamefully-hoisting para os pacotes Fontsource e Expressive Code, mas o npm é o caminho suportado:
 
     ```bash
-    npm create astro@latest -- --template hadagalberto/brasa
+    npm create astro@latest -- --template hadagalberto/brasa my-brasa-site
     cd my-brasa-site
     pnpm install --config.shamefully-hoist=true
     pnpm dev
@@ -113,10 +113,11 @@ Execute a barreira completa de qualidade uma vez antes de fazer qualquer altera�
 npm run check
 npm run lint
 npm run build
+npm run test:links
 npm test
 ```
 
-O build imprime `MDX frontmatter valid in … file(s)` antes de o Astro iniciar. Essa proteção pega o erro clássico de colocar um `import` entre as linhas de abertura e fechamento do `---` em um arquivo MDX. Se falhar, mova o import para baixo do delimitador de fechamento.
+O build imprime `MDX frontmatter and code fences valid in … file(s)` antes de o Astro iniciar. Essa proteção pega o erro clássico de colocar um `import` entre as linhas de abertura e fechamento do `---` em um arquivo MDX. Se falhar, mova o import para baixo do delimitador de fechamento.
 
 ## Próximos passos
 

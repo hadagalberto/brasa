@@ -39,18 +39,28 @@ export function sitePath(path: string): string {
   return `${BASE_PATH}${path.startsWith('/') ? '' : '/'}${path}`;
 }
 
-function wrapGet(context: APIRequestContext): void {
+function wrapGet(context: APIRequestContext, baseURL: string | undefined): void {
   const original = context.get.bind(context);
-  const wrapped = ((url: string | URL, options?: Parameters<APIRequestContext['get']>[1]) =>
-    original(
-      sitePath(typeof url === 'string' ? url : url.toString()),
-      options,
-    )) as typeof context.get;
+  const wrapped = ((url: string | URL, options?: Parameters<APIRequestContext['get']>[1]) => {
+    const target = sitePath(typeof url === 'string' ? url : url.toString());
+    if (new URL(target, baseURL).origin !== new URL(baseURL ?? '').origin) {
+      throw new Error('Browser suite API requests must target the local preview origin.');
+    }
+    return original(target, { ...options, maxRedirects: 0 });
+  }) as typeof context.get;
   Object.defineProperty(context, 'get', { configurable: true, value: wrapped });
 }
 
 export const test = base.extend({
-  page: async ({ page }, use, testInfo) => {
+  context: async ({ context, baseURL }, use) => {
+    const origin = new URL(baseURL ?? 'http://127.0.0.1:4321').origin;
+    await context.route('**/*', (route) =>
+      new URL(route.request().url()).origin === origin ? route.continue() : route.abort(),
+    );
+    await use(context);
+  },
+
+  page: async ({ page, baseURL }, use, testInfo) => {
     const selected = normalizeBase(
       (testInfo.project.metadata as { basePath?: string } | undefined)?.basePath ?? BASE_PATH,
     );
@@ -70,12 +80,12 @@ export const test = base.extend({
       value: ((url: string, options?: Parameters<Page['goto']>[1]) =>
         originalGoto(prefix(url) as string, options)) as typeof page.goto,
     });
-    wrapGet(page.request);
+    wrapGet(page.request, baseURL);
     await use(page);
   },
 
-  request: async ({ request }, use) => {
-    wrapGet(request);
+  request: async ({ request, baseURL }, use) => {
+    wrapGet(request, baseURL);
     await use(request);
   },
 });

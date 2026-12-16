@@ -22,13 +22,18 @@ const ENV_BASE: string = (() => {
 })();
 
 export function withBase(path: string, base: string = ENV_BASE): string {
-  const normalizedBase = base && base !== '/' ? `/${base.replace(/^\/+|\/+$/g, '')}` : '';
+  const segment = base.replace(/^\/+|\/+$/g, '');
+  const normalizedBase = segment ? `/${segment}` : '';
   const value = String(path ?? '');
 
   // Absolute, protocol-relative and fragment/query-only values are not paths.
-  if (/^[a-z][a-z\d+.-]*:/i.test(value) || value.startsWith('//')) return value;
+  if (/^[a-z][a-z\d+.-]*:/i.test(value) || /^(?:\/\/|[?#])/.test(value)) return value;
 
-  if (normalizedBase && (value === normalizedBase || value.startsWith(`${normalizedBase}/`))) {
+  const pathname = value.split(/[?#]/, 1)[0];
+  if (
+    normalizedBase &&
+    (pathname === normalizedBase || pathname.startsWith(`${normalizedBase}/`))
+  ) {
     return value;
   }
 

@@ -15,18 +15,15 @@ There is no pile of dotfiles to learn. `src/brasa.config.ts` exports one typed o
 ## The config object
 
 ```ts
-// src/brasa.config.ts (shape, abbreviated)
-export const brasa: BrasaConfig = {
-  site: { name, tagline, description, author, github },
-  logo: { text },
-  nav: [{ label, href, external?, labels? }],
-  footer: { columns, socials, newsletter, note },
-  locales: { default, available: [{ code, label, lang }] },
-  colors: { accentHue },
-  fonts: { display, sans, mono },
-  features: { blog, docs, changelog, search },
-};
+const overrides = {
+  colors: { accentHue: 145 },
+  features: { blog: true, docs: true, changelog: false, search: true },
+  basePath: '/',
+  contact: { action: '' },
+} satisfies Partial<BrasaConfig>;
 ```
+
+Apply these example fields to the `brasa` object in `src/brasa.config.ts`.
 
 ### Site and logo
 
@@ -59,7 +56,7 @@ The array order is the visual order in both the desktop nav and the full-screen 
 
 `footer.columns` is a list of titled link groups. The reference site uses four. From medium width up the grid has one track per column, so two, four or five columns share one row; on wide screens the brand block gets a `1.25fr` track beside them. A column whose links all point at a disabled feature is left out. `footer.socials` uses an icon name from the inline `Icon` set: `github`, `x`, `discord`, `rss` or `mail`. Only GitHub and RSS are listed by default; add the others with your own URLs.
 
-The newsletter form is intentionally static. Set `newsletter.action` to your endpoint (Formspree, Buttondown, your own route) and the form posts there; leave it empty and it submits to the current page. No tracking is added by the theme.
+Set `footer.newsletter.action` to the endpoint that receives the form. An empty action shows a local demo confirmation without sending the address.
 
 ### Locales
 
@@ -77,7 +74,7 @@ The default locale determines the `<html lang>` emitted by `BaseLayout`. The `co
 
 ### Feature flags
 
-The four `features` booleans are typed switches for your own layouts and conditionals — for example, hiding the blog link when `features.blog` is false. The reference site renders all of its sections and uses the flags as documentation of what is available. If you remove a section from navigation, remove its route too; a nav link without a page is a broken link.
+The `blog`, `docs` and `changelog` switches control their routes and links. Turning off `search` removes the dialog and the Pagefind index.
 
 ## Changing the accent hue
 
@@ -112,24 +109,20 @@ Astro reads two environment variables in `astro.config.ts`:
 >
   <Fragment slot="pages">
     ```bash
-    SITE_URL=https://hadagalberto.github.io/brasa
-    PAGES_BASE_PATH=/brasa
-    npm run build
+    SITE_URL=https://username.github.io/repo-name PAGES_BASE_PATH=/repo-name npm run build
     ```
     Every internal link, asset URL, feed link and OG image path uses `import.meta.env.BASE_URL`, so the whole site stays correct under the subpath.
   </Fragment>
   <Fragment slot="custom">
     ```bash
-    SITE_URL=https://brasa.example.com
-    PAGES_BASE_PATH=/
-    npm run build
+    SITE_URL=https://brasa.example.com PAGES_BASE_PATH=/ npm run build
     ```
     With a custom domain the base path is `/` and no prefixed URLs appear. `SITE_URL` drives canonical links and absolute feed URLs.
   </Fragment>
 </Tabs>
 
 <Callout variant="note" title="Where to set them">
-In CI, put these in the workflow's `env:` block or in repository variables. Locally, use a `.env` file. Never commit a deployment URL that is not yours.
+In CI, put these in the workflow's `env:` block or in repository variables. Locally, export the variables in your shell or prefix the build command as shown above. Never commit a deployment URL that is not yours.
 </Callout>
 
 ## Validate a config change
@@ -137,7 +130,8 @@ In CI, put these in the workflow's `env:` block or in repository variables. Loca
 ```bash
 npm run check   # BrasaConfig shape and all consumers
 npm run build   # routes, feeds, OG images, Pagefind index
-npm test        # links, axe, budget and screenshots
+npm run test:links
+npm test        # axe, budget and screenshots
 ```
 
 The config is imported at module scope from the Astro config, so a syntax error there fails the build before any page renders — a useful failure mode.

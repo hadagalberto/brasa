@@ -29,9 +29,8 @@ export interface NewsletterConfig {
   heading: string;
   description: string;
   /**
-   * Form endpoint the newsletter posts to. Empty string keeps the form local
-   * (it submits to the current page — swap in Formspree, Buttondown or your
-   * own endpoint without touching the layout).
+   * Form endpoint the newsletter posts to. Empty string shows a local demo
+   * confirmation. Use a hosted form handler or your own POST endpoint.
    */
   action: string;
   note: string;

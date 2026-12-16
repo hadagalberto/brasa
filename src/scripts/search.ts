@@ -1,7 +1,7 @@
 /**
  * Search island — Pagefind's static index behind a custom dialog.
  *
- * The index is fetched lazily on first open, so the initial page never pays
+ * The index is fetched on the first query, so the initial page never pays
  * for it. The dialog is native (<dialog>.showModal()), which provides the
  * focus trap; this module adds shortcuts, debounced queries, live status and
  * arrow-key navigation through the results.
@@ -39,6 +39,7 @@ import { withBase } from '../lib/with-base';
 
 const MAX_RESULTS = 8;
 const DEBOUNCE_MS = 140;
+const MAX_EXCERPT_LENGTH = 4096;
 
 interface SearchStrings {
   intro: string;
@@ -59,6 +60,11 @@ interface SearchStrings {
   close: string;
   powered: string;
   docsHref: string;
+  suggestions: { label: string; href: string }[];
+  siteName: string;
+  homeLabel: string;
+  pageLabel: string;
+  sectionLabel: string;
   lang: string;
 }
 
@@ -74,7 +80,7 @@ function S(): SearchStrings {
     searching: 'Searching for “«q»”…',
     noMatches: 'No results for “«q»”',
     matchOne: '1 result for “«q»”',
-    matchMany: '2 results for “«q»”',
+    matchMany: '«n» results for “«q»”',
     unavailable: 'Search index unavailable',
     unavailableTitle: 'Search is built with the site.',
     unavailableHint: 'Run npm run build to generate the Pagefind index.',
@@ -82,7 +88,12 @@ function S(): SearchStrings {
     open: 'open',
     close: 'close',
     powered: 'Powered by Pagefind',
-    docsHref: '/docs',
+    docsHref: '',
+    suggestions: [],
+    siteName: 'Brasa',
+    homeLabel: 'Home',
+    pageLabel: 'Page',
+    sectionLabel: 'Section',
     lang: 'en',
   };
   if (!raw) return fallback;
@@ -93,7 +104,7 @@ function S(): SearchStrings {
   }
 }
 
-const fill = (template: string, query: string): string => template.replaceAll('«q»', query);
+const fill = (template: string, query: string): string => template.replaceAll('«q»', () => query);
 
 let indexPromise: Promise<PagefindApi> | null = null;
 let debounce: number | undefined;
@@ -121,6 +132,19 @@ function searchUrl(url: string): string {
   return withBase(url, getDialog()?.dataset.searchBase ?? undefined);
 }
 
+/** Only published pages under this site's base are valid result destinations. */
+function resultHref(value: string): string | undefined {
+  try {
+    const href = searchUrl(value);
+    const url = new URL(href, location.href);
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== location.origin) return;
+    const base = searchUrl('');
+    if (url.pathname === base.slice(0, -1) || url.pathname.startsWith(base)) return href;
+  } catch {
+    // Ignore a malformed result without dropping other matches.
+  }
+}
+
 function loadIndex(): Promise<PagefindApi> {
   if (!indexPromise) {
     // The file is emitted into dist at build time, not bundled by Vite.
@@ -144,18 +168,19 @@ function clearCursor(): void {
 }
 
 /** Title without the site suffix; docs/blog pages carry one in <title>. */
-function cleanTitle(value: string | undefined, url: string): string {
-  if (value) return value.replace(/\s+·\s+Brasa$/, '').trim();
-  const fromPath = url.split('/').filter(Boolean).pop() ?? 'Page';
+function cleanTitle(value: string | undefined, url: string, s: SearchStrings): string {
+  const suffix = ` · ${s.siteName}`;
+  if (value) return value.endsWith(suffix) ? value.slice(0, -suffix.length).trim() : value.trim();
+  const fromPath = url.split('/').filter(Boolean).pop() ?? s.pageLabel;
   return fromPath.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function pathLabel(url: string): string {
+function pathLabel(url: string, s: SearchStrings): string {
   try {
     const path = new URL(url, window.location.origin).pathname.replace(/\/$/, '');
-    return path === '' ? 'Home' : path.replace(/^\//, '');
+    return path === '' ? s.homeLabel : path.replace(/^\//, '');
   } catch {
-    return 'Page';
+    return s.pageLabel;
   }
 }
 
@@ -175,36 +200,17 @@ function showIntro(): void {
   if (!container) return;
   container.replaceChildren();
   const s = S();
-  const localePrefix = s.lang === 'en' ? '' : `${s.lang}/`;
   setStatus(s.intro);
 
   const empty = element('div', 'search-empty');
   empty.append(element('p', undefined, s.introTitle), element('span', undefined, s.introHint));
   const chips = element('div', 'search-suggestions');
-  const suggestions = [
-    {
-      label: s.lang === 'pt-br' ? 'Instalação' : 'Installation',
-      href: searchUrl(`${localePrefix}docs/installation`),
-    },
-    {
-      label: s.lang === 'pt-br' ? 'Tokens de design' : 'Design tokens',
-      href: searchUrl(`${localePrefix}docs/design-tokens`),
-    },
-    {
-      label: s.lang === 'pt-br' ? 'Componentes' : 'Components',
-      href: searchUrl(`${localePrefix}docs/components`),
-    },
-    {
-      label: s.lang === 'pt-br' ? 'Deploy' : 'Deployment',
-      href: searchUrl(`${localePrefix}docs/deployment`),
-    },
-  ];
-  for (const suggestion of suggestions) {
+  for (const suggestion of s.suggestions) {
     const chip = element('a', 'search-chip', suggestion.label);
     chip.href = suggestion.href;
     chips.append(chip);
   }
-  empty.append(chips);
+  if (chips.childElementCount) empty.append(chips);
   container.append(empty);
 }
 
@@ -218,57 +224,75 @@ function showNoResults(query: string): void {
     element('p', undefined, fill(s.noResults, query)),
     element('span', undefined, s.noResultsHint),
   );
-  const chips = element('div', 'search-suggestions');
-  const docs = element('a', 'search-chip', s.browseDocs);
-  docs.href = searchUrl(s.docsHref);
-  chips.append(docs);
-  empty.append(chips);
+  if (s.docsHref) {
+    const chips = element('div', 'search-suggestions');
+    const docs = element('a', 'search-chip', s.browseDocs);
+    docs.href = s.docsHref;
+    chips.append(docs);
+    empty.append(chips);
+  }
   container.append(empty);
 }
 
-function render(data: PagefindData[]): void {
+function render(data: PagefindData[], s: SearchStrings): number {
   const container = getResults();
-  if (!container) return;
+  if (!container) return 0;
   container.replaceChildren();
 
+  const template = document.createElement('template');
+  let count = 0;
   for (const item of data) {
+    const href = resultHref(item.url);
+    if (!href) continue;
     const group = element('div', 'search-result-group');
     const link = element('a', 'search-result');
-    link.href = searchUrl(item.url);
+    link.href = href;
     link.setAttribute('data-search-result', '');
 
     const top = element('span', 'search-result-top');
     top.append(
-      element('span', 'search-result-title', cleanTitle(item.title ?? item.meta?.title, item.url)),
-      element('span', 'search-result-path', pathLabel(item.url)),
+      element(
+        'span',
+        'search-result-title',
+        cleanTitle(item.title ?? item.meta?.title, item.url, s),
+      ),
+      element('span', 'search-result-path', pathLabel(item.url, s)),
     );
     const excerpt = element('span', 'search-result-excerpt');
-    // Pagefind escapes source content and only adds <mark> highlights.
-    excerpt.innerHTML = item.excerpt;
+    // Parse inertly to decode escaped text, then copy only text and fresh,
+    // attribute-free highlights into the live document.
+    template.innerHTML = item.excerpt.slice(0, MAX_EXCERPT_LENGTH);
+    for (const node of template.content.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) excerpt.append(node.textContent ?? '');
+      else if (node instanceof HTMLElement && node.localName === 'mark') {
+        excerpt.append(element('mark', undefined, node.textContent ?? ''));
+      }
+    }
     link.append(top, excerpt);
     group.append(link);
 
     // Section-anchored sub-results let a reader jump straight to the heading
     // that matched, instead of landing at the top of a long manual page.
-    const sections = (item.sub_results ?? [])
-      .filter((sub) => Boolean(sub.anchor?.id) && sub.url.includes('#'))
-      .slice(0, 3);
-    if (sections.length > 0) {
-      const row = element('div', 'search-result-sections');
-      for (const sub of sections) {
-        const anchor = element(
-          'a',
-          'search-result-section',
-          sub.title ?? sub.anchor?.text ?? 'Section',
-        );
-        anchor.href = searchUrl(sub.url);
-        row.append(anchor);
-      }
-      group.append(row);
+    const row = element('div', 'search-result-sections');
+    for (const sub of item.sub_results ?? []) {
+      if (!sub.anchor?.id || !sub.url.includes('#')) continue;
+      const sectionHref = resultHref(sub.url);
+      if (!sectionHref) continue;
+      const anchor = element(
+        'a',
+        'search-result-section',
+        sub.title ?? sub.anchor.text ?? s.sectionLabel,
+      );
+      anchor.href = sectionHref;
+      row.append(anchor);
+      if (row.childElementCount === 3) break;
     }
+    if (row.childElementCount) group.append(row);
 
     container.append(group);
+    count += 1;
   }
+  return count;
 }
 
 async function runSearch(query: string, id: number): Promise<void> {
@@ -288,13 +312,13 @@ async function runSearch(query: string, id: number): Promise<void> {
     );
     if (id !== requestId || !getDialog()?.open) return;
 
-    if (data.length === 0) {
+    const count = render(data, s);
+    if (count === 0) {
       setStatus(fill(s.noMatches, query));
       showNoResults(query);
       return;
     }
-    setStatus(fill(data.length === 1 ? s.matchOne : s.matchMany, query));
-    render(data);
+    setStatus(fill(count === 1 ? s.matchOne : s.matchMany.replace('«n»', String(count)), query));
   } catch {
     if (id !== requestId) return;
     setStatus(s.unavailable);
@@ -314,10 +338,11 @@ async function runSearch(query: string, id: number): Promise<void> {
 function openSearch(trigger?: HTMLElement): void {
   const element = getDialog();
   if (!element || element.open) return;
-  if (trigger?.closest('[data-menu]')) {
-    document.querySelector<HTMLElement>('[data-menu-toggle]')?.click();
-  }
   searchOpener = trigger ?? null;
+  if (trigger?.closest('[data-menu]')) {
+    searchOpener = document.querySelector<HTMLElement>('[data-menu-toggle]');
+    searchOpener?.click();
+  }
   element.showModal();
   document.querySelectorAll<HTMLElement>('[data-search-open]').forEach((button) => {
     button.setAttribute('aria-expanded', 'true');
@@ -355,7 +380,7 @@ document.addEventListener('input', (event) => {
     return;
   }
   window.clearTimeout(debounce);
-  const query = event.target.value;
+  const query = event.target.value.slice(0, event.target.maxLength);
   const id = ++requestId;
   clearCursor();
   debounce = window.setTimeout(() => {
@@ -391,7 +416,7 @@ document.addEventListener('keydown', (event) => {
   }
 
   const links = [
-    // Arrows move through primary results; section chips stay Tab-reachable.
+    // Arrow keys keep their page-to-page order. Tab reaches section links.
     ...element.querySelectorAll<HTMLAnchorElement>('[data-search-result], .search-chip'),
   ];
   const active = document.activeElement;

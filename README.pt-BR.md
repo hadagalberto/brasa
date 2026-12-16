@@ -114,7 +114,7 @@ depois dessas edições; a CI prova isso a cada push.
 | `npm run test:theme`                      | Suíte do tema, independente do conteúdo, mais as verificações do site    |
 | `npm run test:unit`                       | Suítes `node:test` (crawler, helpers, workflows, script de reset)        |
 | `npm run test:links`                      | Site gerado: links internos, imagens OG, sitemap, robots.txt, HTML       |
-| `npm run test:build`                      | Builds reais: fallbacks de `SITE_URL`, posts `.md`, imagens de capa      |
+| `npm run test:build`                      | Builds de teste para URLs, conteúdo, idiomas e exemplos da documentação  |
 | `npm run screenshots`                     | Regenera as seis imagens do README em `.github/assets/`                  |
 | `npm run reset`                           | Remove o conteúdo demo e os arquivos do tema (`-- --dry` só lista)       |
 | `npm run lhci`                            | Lighthouse CI, perfis mobile e desktop (≥ 0,98 em todas as categorias)   |
@@ -129,18 +129,12 @@ Sempre rode o build antes dos testes: Playwright, Lighthouse e as verificações
 Tudo fica em [`src/brasa.config.ts`](src/brasa.config.ts):
 
 ```ts
-export const brasa: BrasaConfig = {
-  site: { name: 'Brasa', github: 'https://github.com/hadagalberto/brasa' /* … */ },
-  logo: { text: 'brasa' },
-  nav: [/* … */],
-  footer: { columns: [/* … */], socials: [/* … */], newsletter: { action: '' }, note: '…' },
-  locales: { default: 'en', available: [/* en, pt-br */] },
+const overrides = {
   colors: { accentHue: 35 },
-  fonts: { display: 'Fraunces Variable', sans: 'Geist Variable', mono: 'Geist Mono Variable' },
   features: { blog: true, docs: true, changelog: true, search: true },
   basePath: '/',
   contact: { action: '' },
-};
+} satisfies Partial<BrasaConfig>;
 ```
 
 - **Matiz do acento** — `colors.accentHue` controla a escala OKLCH, os temas de código e as imagens OG. A rota `/styleguide` tem um slider ao vivo.
@@ -199,8 +193,8 @@ Conecte o repositório. Build command `npm run build`, output `dist`. Defina
 
 ## Portões de qualidade
 
-`npm run build`, `npm run check`, `npm run lint`, `npm run format:check`,
-`npm test` e `npm run lhci` passam localmente. A CI roda as verificações em
+Execute `npm run build`, `npm run check`, `npm run lint`, `npm run format:check`
+e `npm test` localmente. Use `npm run lhci` para as auditorias headless do Lighthouse. A CI roda as verificações em
 Linux, macOS e Windows com Node 22, e em Linux com Node 24. Ela também faz build
 em `/brasa`, com todos os recursos opcionais desligados, e depois das duas
 primeiras edições de um usuário novo (renomear o site e enxugar o conteúdo;

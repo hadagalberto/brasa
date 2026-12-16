@@ -44,7 +44,7 @@ Não há runtime de ilhas React, nem framework de roteamento no cliente, nem bus
     - `search.ts` — atalhos e ligação da caixa de diálogo. Seu índice **não** é buscado até a caixa abrir.
   </Fragment>
   <Fragment slot="lazy">
-    - `pagefind/pagefind.js` e os pedaços do índice — buscados no primeiro Ctrl/⌘+K ou `/`.
+    - `pagefind/pagefind.js` e os pedaços do índice — buscados quando a consulta tem pelo menos dois caracteres.
     - Observer do índice do blog e módulo de link de compartilhamento — apenas nos posts.
     - Gaveta da documentação e observer do índice — apenas nas páginas de docs.
     - Script do botão de copiar do Expressive Code — apenas onde existe um bloco de código.
@@ -57,11 +57,16 @@ Prefira delegação de eventos e um único listener `astro:page-load` em vez de 
 
 ## Fontes
 
-Fraunces, Geist e Geist Mono são empacotadas do Fontsource como arquivos woff2 variáveis, com subconjunto latim e latim-estendido e `font-display: swap`. As duas variações de Fraunces usadas no hero são pré-carregadas em `BaseLayout`:
+Fraunces, Geist e Geist Mono são fontes variáveis locais. O `BaseLayout` pré-carrega Fraunces regular e Geist regular.
 
-```html
-<link rel="preload" as="font" type="font/woff2" href="…fraunces-latin-opsz-normal.woff2" crossorigin />
-<link rel="preload" as="font" type="font/woff2" href="…fraunces-latin-opsz-italic.woff2" crossorigin />
+```astro
+---
+import frauncesNormal from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import geistNormal from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+---
+
+<link rel="preload" as="font" type="font/woff2" href={frauncesNormal} crossorigin />
+<link rel="preload" as="font" type="font/woff2" href={geistNormal} crossorigin />
 ```
 
 Um teste de layout verifica que esses preloads existem e retornam 200, e outro confere que as quatro variações realmente resolvem no navegador. A auto-hospedagem elimina uma consulta DNS e uma conexão com terceiros do caminho crítico.

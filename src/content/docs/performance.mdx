@@ -40,10 +40,10 @@ There is no React island runtime, no client-side router framework and no data fe
   <Fragment slot="always">
     - Inline no-flash theme bootstrap in `<head>` (a few hundred bytes).
     - `behaviors.ts` — theme, menu, scroll header, glow, spotlight, count-up, copy buttons.
-    - `search.ts` — shortcuts and dialog wiring. Its index is **not** fetched until the dialog opens.
+    - `search.ts` — shortcuts and dialog wiring. Its index is **not** fetched until the reader types a query.
   </Fragment>
   <Fragment slot="lazy">
-    - `pagefind/pagefind.js` and index chunks — fetched on first Ctrl/⌘+K or `/`.
+    - `pagefind/pagefind.js` and index chunks — fetched when a query has at least two characters.
     - Blog TOC observer and share-link module — only on posts.
     - Docs drawer and TOC observer — only on docs pages.
     - Expressive Code's copy button script — only where a code block exists.
@@ -56,14 +56,19 @@ Reach for event delegation and a single `astro:page-load` listener instead of co
 
 ## Fonts
 
-Fraunces, Geist and Geist Mono are bundled from Fontsource as variable woff2 files, subset to latin and latin-ext with `font-display: swap`. The two Fraunces faces used by the hero are preloaded in `BaseLayout`:
+Fraunces, Geist and Geist Mono are self-hosted variable fonts. `BaseLayout` preloads regular Fraunces and regular Geist.
 
-```html
-<link rel="preload" as="font" type="font/woff2" href="…fraunces-latin-opsz-normal.woff2" crossorigin />
-<link rel="preload" as="font" type="font/woff2" href="…fraunces-latin-opsz-italic.woff2" crossorigin />
+```astro
+---
+import frauncesNormal from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import geistNormal from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+---
+
+<link rel="preload" as="font" type="font/woff2" href={frauncesNormal} crossorigin />
+<link rel="preload" as="font" type="font/woff2" href={geistNormal} crossorigin />
 ```
 
-A layout test asserts those preloads exist and return 200, and another checks that all four faces actually resolve in the browser. Self-hosting removes a DNS lookup and a third-party connection from the critical path.
+A layout test asserts those preloads exist and return 200, and another checks that the font files actually resolve in the browser. Self-hosting removes a DNS lookup and a third-party connection from the critical path.
 
 ## Layout stability
 

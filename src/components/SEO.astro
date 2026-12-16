@@ -5,6 +5,7 @@ import { FALLBACK_SITE } from '../lib/site-url.mjs';
 import {
   localeLang,
   locales,
+  defaultLocale,
   ogLocale,
   switchLocalePath,
   unlocalizedPath,
@@ -46,7 +47,7 @@ const {
   noindex = false,
   article,
   breadcrumbs,
-  lang = 'en',
+  lang = defaultLocale,
 } = Astro.props;
 
 const site = Astro.site ?? new URL(FALLBACK_SITE);
@@ -58,12 +59,13 @@ const site = Astro.site ?? new URL(FALLBACK_SITE);
  * JSON-LD ids, breadcrumbs and OG images on the live site.
  */
 function absolute(path: string): string {
-  const joined = withBase(path);
+  const joined = withBase(path.startsWith('#') ? `/${path}` : path);
   if (/^[a-z][a-z\d+.-]*:/i.test(joined)) return joined;
-  if (!joined.includes('#') && !joined.endsWith('/') && !/\.[a-z0-9]+$/i.test(joined)) {
-    return new URL(`${joined}/`, site).toString();
+  const url = new URL(joined, site);
+  if (!url.hash && !url.pathname.endsWith('/') && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+    url.pathname += '/';
   }
-  return new URL(joined, site).toString();
+  return url.toString();
 }
 
 const canonical = absolute(Astro.url.pathname);
@@ -79,9 +81,7 @@ const alternates = locales
     href: absolute(switchLocalePath(Astro.url.pathname, code)),
   }));
 const xDefault =
-  missing[brasa.locales.default as Locale] === undefined
-    ? absolute(unlocalizedPath(Astro.url.pathname))
-    : canonical;
+  missing[defaultLocale] === undefined ? absolute(unlocalizedPath(Astro.url.pathname)) : canonical;
 const fullTitle =
   title === brasa.site.name
     ? `${brasa.site.name} — ${brasa.site.tagline}`
@@ -201,5 +201,5 @@ if (breadcrumbs && breadcrumbs.length > 0) {
 <meta name="twitter:image" content={ogImage} />
 
 {graph.map((entry) => (
-  <script type="application/ld+json" set:html={JSON.stringify(entry)} />
+  <script type="application/ld+json" set:html={JSON.stringify(entry).replaceAll('<', '\\u003c')} />
 ))}

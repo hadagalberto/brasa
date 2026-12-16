@@ -88,5 +88,12 @@ console.log(`Output: ${relative(process.cwd(), ROOT) || 'dist'}`);
 
 // pagefind's `exports` map hides its CLI entry, so point at the file directly.
 const bin = fileURLToPath(new URL('../node_modules/pagefind/lib/runner/bin.cjs', import.meta.url));
-const result = spawnSync(process.execPath, [bin, '--site', ROOT], { stdio: 'inherit' });
+const result = spawnSync(process.execPath, [bin, '--site', ROOT], {
+  encoding: 'utf8',
+  timeout: 120_000,
+  maxBuffer: 1024 * 1024,
+});
+if (result.stdout) process.stdout.write(result.stdout);
+if (result.stderr) process.stderr.write(result.stderr);
+if (result.error) console.error(`Pagefind: ${result.error.message}`);
 process.exit(result.status ?? 1);

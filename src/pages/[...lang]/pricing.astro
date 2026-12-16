@@ -7,11 +7,11 @@ import ComparisonTable from '../../components/ComparisonTable.astro';
 import Container from '../../components/Container.astro';
 import Heading from '../../components/Heading.astro';
 import Section from '../../components/Section.astro';
-import { localizedPath, normalizeLocale, ui } from '../../i18n';
+import { localeParams, localizedPath, normalizeLocale, ui } from '../../i18n';
 import { featureEnabled } from '../../brasa.config';
 
 export function getStaticPaths() {
-  return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
+  return localeParams();
 }
 
 const lang = normalizeLocale(Astro.currentLocale);

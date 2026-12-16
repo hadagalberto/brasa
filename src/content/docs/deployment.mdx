@@ -138,14 +138,14 @@ Every internal URL goes through `import.meta.env.BASE_URL`: nav links, footer li
 
 Fingerprinted assets in `dist/_astro/` are safe to cache immutably. Generated OG images carry `Cache-Control: public, max-age=31536000, immutable` in their endpoint headers, but a static host serves the file directly — set a long cache lifetime for `/og/` in your host config if you want the same behavior.
 
-`pagefind/` should be cached with the rest of the static output and invalidated on each deploy. Because the index is content-addressed internally, a stale index cannot be partially loaded.
+`pagefind/` should be cached with the rest of the static output and invalidated on each deploy. Deploy the Pagefind entry point with all of its index chunks. A cached entry point can still reference chunks removed by a later deploy.
 
 ## Verify the deployment
 
 ```bash
 SITE_URL=https://your-domain.example PAGES_BASE_PATH=/ npm run build
+npm run test:links
 npm run preview
-npm test
 ```
 
 Then check, on the live host: the theme toggle persists across a reload with no flash, `Ctrl+K` returns results, `/rss.xml` and `/feed.json` load, an OG URL returns a PNG, and the 404 page renders with its own status code.

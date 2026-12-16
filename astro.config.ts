@@ -29,6 +29,9 @@ const ecThemes = brasaEcThemes(brasa.colors.accentHue);
 export default defineConfig({
   site: SITE_URL,
   base: BASE_PATH,
+  // Build tests share installed packages through a junction. Keep Astro's
+  // content store scoped to each checkout so fixture entries cannot leak.
+  cacheDir: './.astro/cache',
   i18n: {
     defaultLocale: brasa.locales.default,
     locales: brasa.locales.available.map((entry) => entry.code),
@@ -65,7 +68,20 @@ export default defineConfig({
   markdown: {
     // Root-relative links in .md/.mdx content get the deploy base path, so
     // `[Install](/docs/installation)` works under `/brasa` too.
-    processor: satteri({ hastPlugins: [baseLinksPlugin(BASE_PATH)] }),
+    processor: satteri({
+      hastPlugins: [
+        baseLinksPlugin(BASE_PATH),
+        {
+          name: 'brasa-focusable-pre',
+          element: {
+            filter: ['pre'],
+            visit(node, ctx) {
+              if (node.properties?.tabIndex === undefined) ctx.setProperty(node, 'tabIndex', 0);
+            },
+          },
+        },
+      ],
+    }),
     // Expressive Code handles all code highlighting.
     syntaxHighlight: false,
   },

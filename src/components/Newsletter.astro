@@ -2,8 +2,7 @@
 /**
  * Footer newsletter form — static by design. Point
  * `brasa.config.ts → footer.newsletter.action` at Formspree, Buttondown or
- * your own endpoint; the empty default submits back to the current page so
- * the form is honest out of the box.
+ * your own endpoint. An empty action demonstrates the form locally.
  */
 import { brasa } from '../brasa.config';
 import { ui, type Locale } from '../i18n';
@@ -13,11 +12,16 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-const { action } = brasa.footer.newsletter;
+const action = brasa.footer.newsletter.action.trim();
 const strings = ui(lang).footer.newsletter;
 ---
 
-<form class="mt-9" action={action || undefined} method={action ? 'post' : 'get'}>
+<form
+  class="mt-9"
+  action={action || undefined}
+  method={action ? 'post' : 'dialog'}
+  data-newsletter-demo={action ? undefined : strings.success}
+>
   <p class="font-mono text-xs font-medium tracking-[0.14em] text-ink-3 uppercase">
     {strings.heading}
   </p>

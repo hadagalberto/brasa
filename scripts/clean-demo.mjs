@@ -17,7 +17,7 @@
  * Usage: npm run reset            (asks nothing; prints what it removed)
  *        npm run reset -- --dry   (only lists what would be removed)
  */
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const ROOT = process.cwd();
@@ -31,9 +31,19 @@ const KEEP = {
   'src/content/docs': ['installation.mdx'],
   'src/content/changelog': [],
 };
+const DEMO_FILES = ['tests/demo', 'tests/__screenshots__/demo', 'docs', 'SPEC.md', 'CHANGELOG.md'];
 
-function newestRelease(dir) {
-  const versions = readdirSync(dir).filter((name) => name.endsWith('.json'));
+function checkedStat(path) {
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+  if (stat?.isSymbolicLink()) {
+    console.error(`Reset cannot follow a symbolic link: ${relative(ROOT, path)}`);
+    process.exit(1);
+  }
+  return stat;
+}
+
+function newestRelease(files) {
+  const versions = files.filter((name) => name.endsWith('.json'));
   const parse = (name) =>
     name
       .replace(/\.json$/, '')
@@ -77,24 +87,36 @@ if (!existsSync(join(ROOT, 'src/content/blog'))) {
   process.exit(1);
 }
 
-const latest = newestRelease(join(ROOT, 'src/content/changelog'));
-if (latest) KEEP['src/content/changelog'] = [latest];
+// Resolve each path component before touching its descendants, including
+// directory junctions on Windows. Preflight every target before removing any.
+for (const path of ['src', 'src/content', 'tests', 'tests/__screenshots__', ...DEMO_FILES]) {
+  checkedStat(join(ROOT, path));
+}
+const collections = Object.entries(KEEP).map(([dir, keep]) => {
+  const path = join(ROOT, dir);
+  checkedStat(path);
+  const folders = [path];
+  for (const name of readdirSync(path)) {
+    const child = join(path, name);
+    if (checkedStat(child)?.isDirectory()) folders.push(child);
+  }
+  const entries = folders.map((folder) => {
+    const files = readdirSync(folder).filter(
+      (name) => !checkedStat(join(folder, name))?.isDirectory(),
+    );
+    const names = dir === 'src/content/changelog' ? [newestRelease(files)] : keep;
+    return { folder, files, names };
+  });
+  return { dir, entries };
+});
 
 const removed = [];
 const kept = [];
-for (const [dir, keep] of Object.entries(KEEP)) {
-  // Each collection keeps the same file name in every locale folder.
-  const folders = [
-    dir,
-    ...readdirSync(join(ROOT, dir))
-      .filter((name) => statSync(join(ROOT, dir, name)).isDirectory())
-      .map((name) => join(dir, name)),
-  ];
-  for (const folder of folders) {
-    for (const name of readdirSync(join(ROOT, folder))) {
-      const path = join(ROOT, folder, name);
-      if (statSync(path).isDirectory()) continue;
-      if (keep.includes(name)) {
+for (const { entries } of collections) {
+  for (const { folder, files, names } of entries) {
+    for (const name of files) {
+      const path = join(folder, name);
+      if (names.includes(name)) {
         kept.push(path);
         continue;
       }
@@ -108,14 +130,10 @@ for (const [dir, keep] of Object.entries(KEEP)) {
 // every authors folder (one per locale) and point the kept posts at it.
 const created = [];
 const authorsDir = 'src/content/authors';
-const authorFolders = [
-  '',
-  ...readdirSync(join(ROOT, authorsDir)).filter((name) =>
-    statSync(join(ROOT, authorsDir, name)).isDirectory(),
-  ),
-];
-for (const locale of authorFolders) {
-  const path = join(ROOT, authorsDir, locale, `${PLACEHOLDER_ID}.json`);
+const authorFolders = collections.find(({ dir }) => dir === authorsDir).entries;
+for (const { folder } of authorFolders) {
+  const locale = relative(join(ROOT, authorsDir), folder);
+  const path = join(folder, `${PLACEHOLDER_ID}.json`);
   created.push(relative(ROOT, path));
   kept.push(path);
   if (!dry) writeFileSync(path, `${JSON.stringify(placeholderAuthor(locale), null, 2)}\n`);
@@ -164,9 +182,10 @@ for (const path of kept.filter((file) => /\.mdx?$/.test(file))) {
 // The demo suite and its visual baselines assert the copy being deleted, and
 // the theme's own spec, changelog and review notes describe Brasa, not your
 // site (the template has no ignore list, so they arrive with every scaffold).
-for (const dir of ['tests/demo', 'tests/__screenshots__/demo', 'docs', 'SPEC.md', 'CHANGELOG.md']) {
-  if (!existsSync(join(ROOT, dir))) continue;
-  removed.push(statSync(join(ROOT, dir)).isDirectory() ? `${dir}/` : dir);
+for (const dir of DEMO_FILES) {
+  const stat = checkedStat(join(ROOT, dir));
+  if (!stat) continue;
+  removed.push(stat.isDirectory() ? `${dir}/` : dir);
   if (!dry) rmSync(join(ROOT, dir), { recursive: true, force: true });
 }
 

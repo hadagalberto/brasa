@@ -52,10 +52,15 @@ function build(env) {
   const result = spawnSync(process.execPath, [ASTRO, 'build', '--outDir', outDir], {
     env,
     encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
+    timeout: 120_000,
+    maxBuffer: 2 * 1024 * 1024,
   });
   const output = `${result.stdout}\n${result.stderr}`;
-  assert.equal(result.status, 0, `build failed:\n${output.slice(-4000)}`);
+  assert.equal(
+    result.status,
+    0,
+    `build failed:\n${result.error?.message ?? ''}\n${output.slice(-4000)}`,
+  );
   return { outDir, output };
 }
 

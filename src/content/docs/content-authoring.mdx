@@ -34,7 +34,7 @@ Content lives in `src/content/` and is validated by Zod schemas in `src/content.
 ---
 title: Six seconds to a URL
 description: Why a warm build is the real feature.
-author: hadjunior
+author: example-author
 tags:
   - Performance
   - Developer experience
@@ -73,21 +73,21 @@ import { Steps } from '../../components/mdx';
 `group` is one of `Getting started`, `Guides`, `Reference`, `Resources`. `order` sorts inside the group; the full manual is then flattened in that same order for prev/next links. `sidebarLabel` is optional and only shortens the sidebar entry.
 
 <Callout variant="danger" title="Imports go below the closing ---">
-  YAML frontmatter ends at the second `---`. An `import` line immediately after it — or one line
-  above it — is a parse error. `npm run build` runs `scripts/verify-mdx.mjs` first and reports the
+  YAML frontmatter ends at the second `---`. An `import` belongs below that delimiter. Inside the delimiters it is parsed as YAML and fails validation. `npm run build` runs `scripts/verify-mdx.mjs` first and reports the
   exact file and line, so CI fails fast with a useful message instead of a stack trace from the
   compiler.
 </Callout>
 
 ### Author records
 
+Save this as `src/content/authors/example-author.json` to use the sample post.
+
 ```json
 {
-  "name": "Hadagalberto Junior",
+  "name": "Example Author",
   "role": "Theme author",
-  "bio": "Builds design systems and writes about the boring parts that matter.",
-  "location": "Brazil",
-  "links": [{ "label": "GitHub", "href": "https://github.com/hadagalberto", "icon": "github" }]
+  "bio": "Writes synthetic articles about static sites.",
+  "links": [{ "label": "GitHub", "href": "https://example.com/author", "icon": "github" }]
 }
 ```
 

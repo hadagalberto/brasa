@@ -1,12 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '../support/base';
 
-import { routes, setTheme, themes } from '../support/helpers';
+import { setTheme, themes } from '../support/helpers';
+import { allRoutes } from '../support/routes';
 
-const allRoutes = [...routes, '/definitely-a-broken-url'] as const;
+const pages = [...allRoutes(), '/definitely-a-broken-url', '/pt-br/404.html'];
 
 test.describe('axe accessibility audit', () => {
-  for (const route of allRoutes) {
+  for (const route of pages) {
     for (const theme of themes) {
       test(`${route} — ${theme} theme has zero axe violations`, async ({ page }) => {
         // Audit the settled page. Entrance animations fade content in on load;

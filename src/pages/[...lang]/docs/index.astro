@@ -5,12 +5,12 @@ import Cards from '../../../components/Cards.astro';
 import Container from '../../../components/Container.astro';
 import Icon from '../../../components/Icon.astro';
 import { docsHref, getDocs, groupDocs } from '../../../lib/docs';
-import { localizedPath, normalizeLocale, ui } from '../../../i18n';
+import { localeParams, localizedPath, normalizeLocale, ui } from '../../../i18n';
 import { brasa } from '../../../brasa.config';
 
 export function getStaticPaths() {
   if (!brasa.features.docs) return [];
-  return [{ params: { lang: undefined } }, { params: { lang: 'pt-br' } }];
+  return localeParams();
 }
 
 const lang = normalizeLocale(Astro.currentLocale);

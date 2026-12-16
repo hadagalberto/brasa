@@ -8,6 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 
 import { chromium } from 'playwright';
 
@@ -31,10 +32,16 @@ const env = {
   CHROME_PATH: chromePath,
 };
 
-const result = spawnSync('npx', ['lhci', 'autorun', '--config=lighthouserc.cjs'], {
-  stdio: 'inherit',
-  shell: true,
+const require = createRequire(import.meta.url);
+const cli = require.resolve('@lhci/cli/src/cli.js');
+const result = spawnSync(process.execPath, [cli, 'autorun', '--config=lighthouserc.cjs'], {
+  encoding: 'utf8',
+  timeout: 12 * 60_000,
+  maxBuffer: 1024 * 1024,
   env,
 });
 
+if (result.stdout) process.stdout.write(result.stdout);
+if (result.stderr) process.stderr.write(result.stderr);
+if (result.error) console.error(`Lighthouse: ${result.error.message}`);
 process.exit(result.status ?? 1);

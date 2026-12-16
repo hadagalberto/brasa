@@ -27,6 +27,20 @@ test('prefixBase', () => {
   assert.equal(prefixBase('/docs', '/'), '/docs');
 });
 
+test('URL query and fragment delimiters do not change the base pathname', async () => {
+  const { withBase } = await import('../../src/lib/with-base.ts');
+  // WHATWG URL, path/query/fragment states: https://url.spec.whatwg.org/#concept-basic-url-parser
+  for (const href of ['/brasa?view=list', '/brasa#intro', '/brasa?view=list#intro']) {
+    assert.equal(prefixBase(href, '/brasa'), href);
+    assert.equal(withBase(href, '/brasa'), href);
+  }
+  for (const href of ['?view=list', '#intro']) {
+    assert.equal(withBase(href, '/brasa'), href);
+  }
+  assert.equal(withBase('/blog?view=list#intro', '/brasa'), '/brasa/blog?view=list#intro');
+  assert.equal(withBase('/blog', '///'), '/blog');
+});
+
 test('Markdown fixture link renders under /brasa', () => {
   const { html } = markdownToHtml(
     '[x](/docs/installation) [ext](https://astro.build) [frag](#top) [done](/brasa/blog)',
@@ -43,6 +57,21 @@ test('Markdown at the root base is unchanged', () => {
     hastPlugins: [baseLinksPlugin('/')],
   });
   assert.match(html, /<a href="\/docs\/installation">x<\/a>/);
+});
+
+test('Markdown and literal MDX image sources under public use the base path', () => {
+  // CommonMark image destinations become img src attributes.
+  // https://spec.commonmark.org/0.31.2/#images
+  const plugin = baseLinksPlugin('/brasa');
+  const { html } = markdownToHtml(
+    '![local](/favicon.svg) ![CDN](//example.invalid/image.svg) ![relative](./picture.png)',
+    { hastPlugins: [plugin] },
+  );
+  assert.match(html, /src="\/brasa\/favicon\.svg"/);
+  assert.match(html, /src="\/\/example\.invalid\/image\.svg"/);
+  assert.match(html, /src="\.\/picture\.png"/);
+  const result = mdxToJs('<img src="/favicon.svg" alt="Example" />', { hastPlugins: [plugin] });
+  assert.ok(String(result.code ?? result).includes('"/brasa/favicon.svg"'));
 });
 
 test('MDX fixture: Markdown links and literal JSX <a href> are prefixed', () => {

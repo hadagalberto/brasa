@@ -113,7 +113,7 @@ passing after any of these edits; CI proves it on every push.
 | `npm run test:theme`                      | Content-agnostic theme suite plus the built-site checks; passes for any content           |
 | `npm run test:unit`                       | `node:test` unit suites (crawler, helpers, workflows, reset script)                       |
 | `npm run test:links`                      | Built-site checks: internal links, OG images, sitemap, robots.txt, HTML content model     |
-| `npm run test:build`                      | Real builds in child processes: `SITE_URL` fallbacks, `.md` posts, cover images           |
+| `npm run test:build`                      | Build fixtures for site URLs, content, locale configuration and documentation examples    |
 | `npm run screenshots`                     | Regenerate the six README images in `.github/assets/` (not part of `npm test`)            |
 | `npm run reset`                           | Strip the demo content and theme-only files (`-- --dry` lists them first)                 |
 | `npm run lhci`                            | Lighthouse CI, mobile and desktop presets (≥ 0.98 in all four categories)                 |
@@ -128,18 +128,12 @@ Always build before testing: Playwright, Lighthouse and the built-site checks se
 Everything lives in [`src/brasa.config.ts`](src/brasa.config.ts):
 
 ```ts
-export const brasa: BrasaConfig = {
-  site: { name: 'Brasa', github: 'https://github.com/hadagalberto/brasa' /* … */ },
-  logo: { text: 'brasa' },
-  nav: [/* … */],
-  footer: { columns: [/* … */], socials: [/* … */], newsletter: { action: '' }, note: '…' },
-  locales: { default: 'en', available: [/* en, pt-br */] },
+const overrides = {
   colors: { accentHue: 35 },
-  fonts: { display: 'Fraunces Variable', sans: 'Geist Variable', mono: 'Geist Mono Variable' },
   features: { blog: true, docs: true, changelog: true, search: true },
   basePath: '/',
   contact: { action: '' },
-};
+} satisfies Partial<BrasaConfig>;
 ```
 
 - **Accent hue** — `colors.accentHue` drives the OKLCH ember scale, code-block themes and OG cards. `/styleguide` has a live slider to preview a value before committing.
@@ -198,8 +192,8 @@ Set `NODE_VERSION=22` and `SITE_URL` (otherwise the `*.pages.dev` URL is used).
 
 ## Quality gates
 
-`npm run build`, `npm run check`, `npm run lint`, `npm run format:check`,
-`npm test` and `npm run lhci` all pass locally. CI runs the checks on Linux,
+Run `npm run build`, `npm run check`, `npm run lint`, `npm run format:check` and
+`npm test` locally. Use `npm run lhci` for the separate headless Lighthouse audits. CI runs the checks on Linux,
 macOS and Windows with Node 22, and on Linux with Node 24. It also builds under
 `/brasa`, with every optional feature off, and after the two first-hour edits a
 new user makes (rename the site and trim the content; `npm run reset`) and with

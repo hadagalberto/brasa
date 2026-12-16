@@ -6,7 +6,7 @@ import Container from '../../../../components/Container.astro';
 import Icon from '../../../../components/Icon.astro';
 import PostCard from '../../../../components/blog/PostCard.astro';
 import { authorId, getAuthors, getPosts } from '../../../../lib/posts';
-import { locales, localizedPath, normalizeLocale, ui } from '../../../../i18n';
+import { localeParam, locales, localizedPath, normalizeLocale, ui } from '../../../../i18n';
 import { brasa } from '../../../../brasa.config';
 import { missingTranslations } from '../../../../lib/translations';
 
@@ -18,7 +18,7 @@ export async function getStaticPaths() {
     const ids = [...new Set(posts.map((post) => post.data.author))];
     paths.push(
       ...ids.map((id) => ({
-        params: { lang: lang === 'en' ? undefined : lang, author: id },
+        params: { lang: localeParam(lang), author: id },
       })),
     );
   }
